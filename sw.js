@@ -3,6 +3,25 @@ function isSteamOrEpic(platformStr) {
   return plat.includes('epic') || plat.includes('steam');
 }
 
+// Reject third-party key sites (Alienware, SteelSeries, Razer, Gleam, etc.)
+function isDirectStorefront(game) {
+  const fullText = `${game.title || ''} ${game.description || ''} ${game.instructions || ''} ${game.open_giveaway_url || ''}`.toLowerCase();
+  
+  const externalKeySites = [
+    'alienware', 'steelseries', 'razer', 'intel gaming', 'gleam.io',
+    'fanatical', 'humble bundle', 'humblebundle', 'indiegala',
+    'lenovo', 'crucial', 'overwolf', 'mmobomb', 'mmorpg.com',
+    'key giveaway', 'steam key', 'limited keys', 'while supplies last',
+    'redeem your key', 'activate a product on steam', 'arp level', 'tier 2', 'tier 3', 'tier 4'
+  ];
+
+  for (const keyword of externalKeySites) {
+    if (fullText.includes(keyword)) return false;
+  }
+
+  return true;
+}
+
 // Strict filter to discard DLCs, expansions, and item packs while keeping 100%-off base games
 function isBaseGame(game) {
   const type = (game.type || '').toLowerCase().trim();
@@ -47,4 +66,29 @@ async function checkGamesAndNotify() {
       if (Array.isArray(json)) steamData = json;
     }
 
-    if (epicRes.status === 'fulfilled' && epicRes.value.
+    if (epicRes.status === 'fulfilled' && epicRes.value.ok) {
+      const json = await epicRes.value.json();
+      if (Array.isArray(json)) epicData = json;
+    }
+
+    const combined = [...steamData, ...epicData];
+    const uniqueMap = new Map();
+    combined.forEach(game => {
+      if (isSteamOrEpic(game.platforms) && isBaseGame(game) && isDirectStorefront(game)) {
+        uniqueMap.set(game.id, game);
+      }
+    });
+
+    const steamAndEpicGames = Array.from(uniqueMap.values());
+    if (steamAndEpicGames.length === 0) return;
+
+    // Retrieve cached list of seen game IDs
+    const cache = await caches.open('game-tracker-data');
+    const storedRes = await cache.match('/last-seen-ids.json');
+    let knownIds = [];
+    if (storedRes) {
+      knownIds = await storedRes.json();
+    }
+
+    const currentIds = steamAndEpicGames.map(g => String(g.id));
+    const newDrops = steamAndEpicGames.filter(g => !knownIds.includes(String(g.id)));
