@@ -28,6 +28,35 @@
     <span id="toastMsg">Link copied to clipboard!</span>
   </div>
 
+  <!-- iOS Install Guide Modal -->
+  <div id="iosInstallModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <img src="icon-192-v2.png" alt="Logo" class="w-7 h-7 rounded-lg object-cover" />
+          <h2 class="text-sm font-bold text-white">Install on iPhone / iPad</h2>
+        </div>
+        <button type="button" onclick="closeIosInstallModal()" aria-label="Close install instructions" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400 mb-3 leading-relaxed">
+        Apple restricts automatic install popups on iOS, so adding to your Home Screen takes two quick taps:
+      </p>
+      <ol class="space-y-2.5 text-xs text-slate-200 list-decimal list-inside mb-4">
+        <li>
+          Tap the <strong class="text-indigo-300">Share</strong> icon (<i class="fa-solid fa-arrow-up-from-bracket text-indigo-300 mx-0.5"></i>) in your browser toolbar.
+        </li>
+        <li>
+          Scroll down and tap <strong class="text-indigo-300">Add to Home Screen</strong>, then confirm <strong class="text-indigo-300">Add</strong>.
+        </li>
+      </ol>
+      <button type="button" onclick="closeIosInstallModal()" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+        Got It
+      </button>
+    </div>
+  </div>
+
   <!-- Mobile App Bar -->
   <header class="sticky top-0 z-50 w-full max-w-md glass-nav border-b border-slate-800 px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2">
@@ -43,15 +72,26 @@
   <!-- Main Content -->
   <main class="w-full max-w-md px-4 mt-4 flex-1">
 
+    <!-- Unified Install App Banner for Android & iOS -->
+    <div id="installBanner" class="bg-emerald-950/35 border border-emerald-500/30 rounded-xl p-3 mb-4 flex items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold text-emerald-200">Install FreeGameTracker</p>
+        <p id="installBannerSub" class="text-[11px] text-slate-400">Add to your home screen for quick access and alerts.</p>
+      </div>
+      <button id="installAppBtn" type="button" onclick="handleInstallClick()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow transition shrink-0">
+        <i class="fa-solid fa-download text-[10px]"></i> <span id="installBtnLabel">Install App</span>
+      </button>
+    </div>
+
     <!-- Mobile Installation Instructions -->
-    <div class="mb-4 px-1">
+    <div id="installGuide" class="mb-4 px-1">
       <p class="text-xs font-semibold text-indigo-200 mb-1.5">How to install on mobile:</p>
       <ul class="space-y-1 text-[11px] text-slate-400 list-disc list-inside leading-relaxed">
         <li>
-          <strong class="text-slate-300">On Android (Chrome/Brave):</strong> Tap the menu (<i class="fa-solid fa-ellipsis-vertical text-[10px] mx-0.5"></i>) and select <span class="text-indigo-300">Install app</span> or <span class="text-indigo-300">Add to Home screen</span>.
+          <strong class="text-slate-300">On Android (Chrome/Brave):</strong> Tap <strong class="text-indigo-300">Install App</strong> above, or tap the menu (<i class="fa-solid fa-ellipsis-vertical text-[10px] mx-0.5"></i>) and select <span class="text-indigo-300">Install app</span> or <span class="text-indigo-300">Add to Home screen</span>.
         </li>
         <li>
-          <strong class="text-slate-300">On iPhone (iOS Safari):</strong> Tap <span class="text-indigo-300">Share</span> (<i class="fa-solid fa-arrow-up-from-bracket text-[10px] mx-0.5"></i>) and select <span class="text-indigo-300">Add to Home Screen</span>.
+          <strong class="text-slate-300">On iPhone (iOS Safari):</strong> Tap <strong class="text-indigo-300">How to Install</strong> / <span class="text-indigo-300">Share</span> (<i class="fa-solid fa-arrow-up-from-bracket text-[10px] mx-0.5"></i>) and select <span class="text-indigo-300">Add to Home Screen</span>.
         </li>
       </ul>
     </div>
@@ -100,6 +140,7 @@
     let salesStoreFilter = 'all'; // 'all' | 'epic' | 'steam'
     let timerInterval = null;
     let toastTimeout = null;
+    let deferredInstallPrompt = null;
 
     const STORE_SALE_EVENTS = [
       {
@@ -147,6 +188,98 @@
         storeUrl: 'https://store.epicgames.com/'
       }
     ];
+
+    function isStandaloneMode() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function isIosDevice() {
+      const ua = window.navigator.userAgent || '';
+      const isAppleMobile = /iPhone|iPad|iPod/i.test(ua);
+      const isIpadDesktopMode = window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1;
+      return isAppleMobile || isIpadDesktopMode;
+    }
+
+    function updateInstallUI() {
+      const banner = document.getElementById('installBanner');
+      const guide = document.getElementById('installGuide');
+      const label = document.getElementById('installBtnLabel');
+      const sub = document.getElementById('installBannerSub');
+
+      if (isStandaloneMode()) {
+        if (banner) banner.classList.add('hidden');
+        if (guide) guide.classList.add('hidden');
+        return;
+      }
+
+      if (guide) guide.classList.remove('hidden');
+
+      if (isIosDevice()) {
+        if (banner) banner.classList.remove('hidden');
+        if (label) label.textContent = 'How to Install';
+        if (sub) sub.textContent = 'See iOS Share -> Add to Home Screen steps.';
+      } else if (deferredInstallPrompt) {
+        if (banner) banner.classList.remove('hidden');
+        if (label) label.textContent = 'Install App';
+        if (sub) sub.textContent = 'Add to your home screen for quick access and alerts.';
+      } else {
+        // Keep banner visible on mobile/desktop even before beforeinstallprompt fires
+        if (banner) banner.classList.remove('hidden');
+        if (label) label.textContent = 'Install App';
+        if (sub) sub.textContent = 'Use browser menu or prompt to add to home screen.';
+      }
+    }
+
+    function openIosInstallModal() {
+      const modal = document.getElementById('iosInstallModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeIosInstallModal() {
+      const modal = document.getElementById('iosInstallModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+      if (isStandaloneMode()) return;
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      updateInstallUI();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      closeIosInstallModal();
+      updateInstallUI();
+      showToast('FreeGameTracker installed!');
+    });
+
+    async function handleInstallClick() {
+      if (isIosDevice()) {
+        openIosInstallModal();
+        return;
+      }
+
+      if (!deferredInstallPrompt) {
+        showToast('Open browser menu (⋮) and tap "Install app" or "Add to Home screen".');
+        return;
+      }
+
+      deferredInstallPrompt.prompt();
+      const choiceResult = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      updateInstallUI();
+
+      if (choiceResult && choiceResult.outcome === 'accepted') {
+        showToast('Installing FreeGameTracker...');
+      } else {
+        showToast('Installation dismissed.');
+      }
+    }
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js')
@@ -554,7 +687,6 @@
         `;
       }).join('');
 
-      // Populate text safely via textContent so special characters/quotes never break HTML or inline JS
       const articles = container.querySelectorAll('article');
       filtered.forEach((game, idx) => {
         const art = articles[idx];
@@ -568,7 +700,6 @@
       startLiveTickers();
     }
 
-    // Delegated click handler for share buttons
     document.getElementById('gamesList').addEventListener('click', (event) => {
       const btn = event.target.closest('.share-btn');
       if (!btn) return;
@@ -744,6 +875,7 @@
     });
 
     // Init
+    updateInstallUI();
     updateNotificationBtn();
     fetchFreeGames();
   </script>
