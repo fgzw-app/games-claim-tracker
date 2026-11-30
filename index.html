@@ -130,12 +130,31 @@
       return plat.includes('epic') || plat.includes('steam');
     }
 
+    // Reject third-party key sites (Alienware, SteelSeries, Razer, Gleam, etc.)
+    function isDirectStorefront(game) {
+      const fullText = `${game.title || ''} ${game.description || ''} ${game.instructions || ''} ${game.open_giveaway_url || ''}`.toLowerCase();
+      
+      const externalKeySites = [
+        'alienware', 'steelseries', 'razer', 'intel gaming', 'gleam.io',
+        'fanatical', 'humble bundle', 'humblebundle', 'indiegala',
+        'lenovo', 'crucial', 'overwolf', 'mmobomb', 'mmorpg.com',
+        'key giveaway', 'steam key', 'limited keys', 'while supplies last',
+        'redeem your key', 'activate a product on steam', 'arp level', 'tier 2', 'tier 3', 'tier 4'
+      ];
+
+      for (const keyword of externalKeySites) {
+        if (fullText.includes(keyword)) return false;
+      }
+
+      return true;
+    }
+
     // Discard expansions, DLCs, soundtracks, skins, and item packs while keeping 100%-off base games
     function isBaseGame(game) {
       const type = (game.type || '').toLowerCase().trim();
       if (type === 'loot' || type === 'beta') return false;
 
-      const text = `${game.title \vert{}\vert{} ''}${game.description || ''}`.toLowerCase();
+      const text = `${game.title || ''} ${game.description || ''}`.toLowerCase();
       const rejectWords = [
         ' dlc', '(dlc', '[dlc', 'dlc ',
         'expansion', 'add-on', 'addon', 'season pass',
@@ -150,7 +169,7 @@
       return true;
     }
 
-    // 2. Fetch 100% OFF standalone games without &type=game dropping store discounts
+    // 2. Fetch 100% OFF direct Steam & Epic standalone games only
     async function fetchFreeGames(isManual = false) {
       const refreshIcon = document.getElementById('refreshIcon');
       if (refreshIcon && isManual) refreshIcon.classList.add('fa-spin');
@@ -158,7 +177,8 @@
       try {
         const timestamp = Date.now();
         const [steamRes, epicRes] = await Promise.allSettled([
-          fetch(`https://www.gamerpower.com/api/giveaways?platform=steam&t=${timestamp}`), fetch(`https://www.gamerpower.com/api/giveaways?platform=epic-games-store&t=${timestamp}`)
+          fetch(`https://www.gamerpower.com/api/giveaways?platform=steam&t=${timestamp}`),
+          fetch(`https://www.gamerpower.com/api/giveaways?platform=epic-games-store&t=${timestamp}`)
         ]);
 
         let steamData = [];
@@ -174,11 +194,11 @@
           if (Array.isArray(json)) epicData = json;
         }
 
-        // Deduplicate and strictly include only full standalone games on Steam & Epic
+        // Deduplicate and strictly include only direct-claim full games on Steam & Epic
         const combined = [...steamData, ...epicData];
         const uniqueMap = new Map();
         combined.forEach(game => {
-          if (isSteamOrEpic(game.platforms) && isBaseGame(game)) {
+          if (isSteamOrEpic(game.platforms) && isBaseGame(game) && isDirectStorefront(game)) {
             uniqueMap.set(game.id, game);
           }
         });
@@ -245,100 +265,4 @@
       const pad = (n) => String(n).padStart(2, '0');
       const isUrgent = diff < 24 * 60 * 60 * 1000;
 
-      if (days > 0) {
-        return {
-          text: `${days}d ${pad(hours)}h${pad(minutes)}m ${pad(seconds)}s`, isUrgent }; }  return { text: `${pad(hours)}h ${pad(minutes)}m${pad(seconds)}s`,
-        isUrgent: true
-      };
-    }
-
-    async function shareGame(title, platform, url) {
-      const shareData = {
-        title: `Free Game: ${title}`, text: `Grab "${title}" for FREE on ${platform}!`,
-        url: url
-      };
-
-      if (navigator.share) {
-        try {
-          await navigator.share(shareData);
-        } catch (err) {
-          if (err.name !== 'AbortError') console.warn('Share error:', err);
-        }
-      } else {
-        try {
-          await navigator.clipboard.writeText(url);
-          showToast('Game link copied to clipboard!');
-        } catch (err) {
-          showToast('Could not copy link.');
-        }
-      }
-    }
-
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      const toastMsg = document.getElementById('toastMsg');
-      toastMsg.textContent = message;
-      toast.classList.remove('translate-y-20', 'opacity-0');
-      toast.classList.add('translate-y-0', 'opacity-100');
-
-      setTimeout(() => {
-        toast.classList.remove('translate-y-0', 'opacity-100');
-        toast.classList.add('translate-y-20', 'opacity-0');
-      }, 2500);
-    }
-
-    // 3. Render Game Cards
-    function renderGames() {
-      const container = document.getElementById('gamesList');
-      
-      const filtered = steamAndEpicGames.filter(game => {
-        const plat = (game.platforms || '').toLowerCase();
-        if (currentFilter === 'epic') return plat.includes('epic');
-        if (currentFilter === 'steam') return plat.includes('steam');
-        return true;
-      });
-
-      document.getElementById('gameCount').textContent = `${filtered.length} free game${filtered.length === 1 ? '' : 's'} on Steam & Epic`;
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-center py-12 text-slate-500">No active free games currently found for this platform.</div>`;
-        return;
-      }
-
-      container.innerHTML = filtered.map(game => {
-        const isEpic = (game.platforms || '').toLowerCase().includes('epic');
-        const badgeColor = isEpic ? 'bg-slate-800 text-slate-200 border-slate-700' : 'bg-blue-950 text-blue-300 border-blue-800';
-        const badgeIcon = isEpic ? 'fa-brands fa-neos' : 'fa-brands fa-steam';
-        const badgeName = isEpic ? 'Epic Games' : 'Steam';
-
-        const targetTimestamp = parseTargetDate(game.end_date);
-        const timer = calculateCountdown(targetTimestamp);
-
-        const badgeStyle = timer.isUrgent 
-          ? "bg-amber-950/50 border-amber-500/50 text-amber-300"
-          : "bg-cyan-950/40 border-cyan-500/30 text-cyan-300";
-
-        const iconStyle = timer.isUrgent 
-          ? "text-amber-400 animate-pulse" 
-          : "text-cyan-400";
-
-        const safeTitle = (game.title || '').replace(/'/g, "\\'");
-        const safeUrl = (game.open_giveaway_url || '').replace(/'/g, "\\'");
-
-        return `
-          <article class="bg-slate-900 rounded-2xl border border-slate-800/80 overflow-hidden shadow-lg">
-            <div class="relative">
-              <img src="${game.thumbnail \vert{}\vert{} game.image}" alt="${game.title}" class="w-full h-44 object-cover" loading="lazy" />
-              <div class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-xs font-semibold border flex items-center gap-1.5 shadow-md ${badgeColor}">
-                <i class="${badgeIcon}"></i> ${badgeName}
-              </div>
-              <div class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded text-[11px] font-bold bg-emerald-500 text-slate-950 shadow-md">
-                FREE <span class="line-through opacity-70 ml-0.5">${game.worth || ''}</span>
-              </div>
-            </div>
-
-            <div class="p-4">
-              <h2 class="font-bold text-base text-white line-clamp-1">${game.title}</h2>
-              <p class="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">${game.description || 'Limited time giveaway.'}</p>
-              
-              <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+      if (days >
