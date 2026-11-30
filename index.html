@@ -67,22 +67,25 @@
       </button>
     </div>
 
-    <!-- Platform Filter Tabs -->
-    <div class="flex bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs font-medium mb-4">
-      <button onclick="filterPlatform('all')" id="tab-all" class="filter-tab flex-1 py-2 rounded-lg bg-indigo-600 text-white font-semibold transition">Both (Steam & Epic)</button>
-      <button onclick="filterPlatform('epic')" id="tab-epic" class="filter-tab flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition">Epic Games</button>
-      <button onclick="filterPlatform('steam')" id="tab-steam" class="filter-tab flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition">Steam</button>
+    <!-- Platform & Sales Filter Tabs -->
+    <div class="flex bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs font-medium mb-4 gap-1">
+      <button onclick="filterPlatform('all')" id="tab-all" class="filter-tab flex-1 py-2 px-1.5 rounded-lg bg-indigo-600 text-white font-semibold transition truncate">Both</button>
+      <button onclick="filterPlatform('epic')" id="tab-epic" class="filter-tab flex-1 py-2 px-1.5 rounded-lg text-slate-400 hover:text-white transition truncate">Epic Games</button>
+      <button onclick="filterPlatform('steam')" id="tab-steam" class="filter-tab flex-1 py-2 px-1.5 rounded-lg text-slate-400 hover:text-white transition truncate">Steam</button>
+      <button onclick="filterPlatform('sales')" id="tab-sales" class="filter-tab flex-1 py-2 px-1.5 rounded-lg text-slate-400 hover:text-white transition truncate flex items-center justify-center gap-1">
+        <i class="fa-solid fa-tags text-[10px]"></i> Sales
+      </button>
     </div>
 
     <!-- Status / Refresh Bar -->
     <div class="flex justify-between items-center text-xs text-slate-400 mb-3 px-1">
       <span id="gameCount">Scanning Steam & Epic...</span>
-      <button onclick="fetchFreeGames(true)" class="text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
+      <button onclick="handleRefreshClick()" class="text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
         <i class="fa-solid fa-rotate-right" id="refreshIcon"></i> Refresh
       </button>
     </div>
 
-    <!-- Games Feed Container -->
+    <!-- Games / Sales Feed Container -->
     <div id="gamesList" class="space-y-4">
       <div class="text-center py-12 text-slate-400">
         <i class="fa-solid fa-spinner fa-spin text-2xl mb-3 text-indigo-400"></i>
@@ -93,8 +96,57 @@
 
   <script>
     let steamAndEpicGames = [];
-    let currentFilter = 'all';
+    let currentFilter = 'all'; // 'all' | 'epic' | 'steam' | 'sales'
+    let salesStoreFilter = 'all'; // 'all' | 'epic' | 'steam'
     let timerInterval = null;
+
+    // Active and upcoming store-wide sale events (no individual game listings)
+    const STORE_SALE_EVENTS = [
+      {
+        id: 'steam-autumn-black-friday-2026',
+        title: 'Steam Autumn & Black Friday Sale 2026',
+        platform: 'steam',
+        platformLabel: 'Steam',
+        startUtc: '2026-11-26T18:00:00Z',
+        endUtc: '2026-12-03T18:00:00Z',
+        dateRangeText: 'Nov 26 – Dec 3, 2026',
+        summary: 'Store-wide seasonal & Black Friday discounts on Steam.',
+        storeUrl: 'https://store.steampowered.com/'
+      },
+      {
+        id: 'epic-black-friday-2026',
+        title: 'Epic Games Store Black Friday Sale 2026',
+        platform: 'epic',
+        platformLabel: 'Epic Games',
+        startUtc: '2026-11-24T16:00:00Z',
+        endUtc: '2026-12-02T16:00:00Z',
+        dateRangeText: 'Nov 24 – Dec 2, 2026',
+        summary: 'Black Friday promotional deals & rewards on Epic Games Store.',
+        storeUrl: 'https://store.epicgames.com/'
+      },
+      {
+        id: 'steam-winter-sale-2026',
+        title: 'Steam Winter Sale 2026',
+        platform: 'steam',
+        platformLabel: 'Steam',
+        startUtc: '2026-12-17T18:00:00Z',
+        endUtc: '2027-01-04T18:00:00Z',
+        dateRangeText: 'Dec 17, 2026 – Jan 4, 2027',
+        summary: 'Annual Steam Winter Sale event.',
+        storeUrl: 'https://store.steampowered.com/'
+      },
+      {
+        id: 'epic-holiday-sale-2026',
+        title: 'Epic Games Holiday Sale 2026',
+        platform: 'epic',
+        platformLabel: 'Epic Games',
+        startUtc: '2026-12-17T16:00:00Z',
+        endUtc: '2027-01-07T16:00:00Z',
+        dateRangeText: 'Dec 17, 2026 – Jan 7, 2027',
+        summary: 'Epic Games Store holiday sale event.',
+        storeUrl: 'https://store.epicgames.com/'
+      }
+    ];
 
     // 1. Service Worker & Periodic Background Sync Registration
     if ('serviceWorker' in navigator) {
@@ -130,7 +182,6 @@
       return plat.includes('epic') || plat.includes('steam');
     }
 
-    // Discard any expansions, DLCs, soundtracks, skins, and item packs
     function isBaseGame(game) {
       const type = (game.type || '').toLowerCase().trim();
       if (type && type !== 'game') return false;
@@ -150,10 +201,6 @@
       return true;
     }
 
-    // Discard giveaways that send you to an external site / launcher and need a
-    // separate account or key redemption (Alienware Arena, IndieGala, Gleam, etc.).
-    // GamerPower's claim links are all gamerpower.com redirects, so the real
-    // destination is only visible in the "instructions" text. Edit this list freely.
     const EXTERNAL_ACCOUNT_PATTERNS = [
       /alienware/i, /indiegala/i, /gleam/i, /humble/i, /fanatical/i,
       /itch\.io/i, /prime gaming/i, /amazon/i, /ubisoft/i, /\bgog\b/i,
@@ -174,7 +221,6 @@
 
       try {
         const timestamp = Date.now();
-        // Use type=game to automatically filter out standard in-game loot & packs
         const [steamRes, epicRes] = await Promise.allSettled([
           fetch(`https://www.gamerpower.com/api/giveaways?platform=steam&type=game&t=${timestamp}`),
           fetch(`https://www.gamerpower.com/api/giveaways?platform=epic-games-store&type=game&t=${timestamp}`)
@@ -193,7 +239,6 @@
           if (Array.isArray(json)) epicData = json;
         }
 
-        // Deduplicate and strictly include only full standalone games on Steam & Epic
         const combined = [...steamData, ...epicData];
         const uniqueMap = new Map();
         combined.forEach(game => {
@@ -204,11 +249,13 @@
 
         steamAndEpicGames = Array.from(uniqueMap.values());
 
-        renderGames();
+        if (currentFilter !== 'sales') {
+          renderGames();
+        }
         syncGameIdsWithCache(steamAndEpicGames);
       } catch (err) {
         console.warn("API request failed:", err);
-        if (isManual) {
+        if (isManual && currentFilter !== 'sales') {
           document.getElementById('gamesList').innerHTML = `
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center">
               <i class="fa-solid fa-circle-exclamation text-amber-400 text-3xl mb-3"></i>
@@ -220,6 +267,17 @@
         }
       } finally {
         if (refreshIcon && isManual) refreshIcon.classList.remove('fa-spin');
+      }
+    }
+
+    function handleRefreshClick() {
+      if (currentFilter === 'sales') {
+        const icon = document.getElementById('refreshIcon');
+        if (icon) icon.classList.add('fa-spin');
+        renderSalesEvents();
+        setTimeout(() => icon && icon.classList.remove('fa-spin'), 400);
+      } else {
+        fetchFreeGames(true);
       }
     }
 
@@ -313,7 +371,96 @@
       }, 2500);
     }
 
-    // 3. Render Game Cards
+    // 3. Render Sales Events Only (No Individual Games)
+    function renderSalesEvents() {
+      const container = document.getElementById('gamesList');
+      const now = Date.now();
+
+      const activeOrUpcoming = STORE_SALE_EVENTS.filter(ev => {
+        const endMs = new Date(ev.endUtc).getTime();
+        if (endMs <= now) return false;
+        if (salesStoreFilter !== 'all' && ev.platform !== salesStoreFilter) return false;
+        return true;
+      });
+
+      const liveCount = activeOrUpcoming.filter(ev => now >= new Date(ev.startUtc).getTime()).length;
+      document.getElementById('gameCount').textContent = `${liveCount} live sale${liveCount === 1 ? '' : 's'} · ${activeOrUpcoming.length} total`;
+
+      if (activeOrUpcoming.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-slate-500">No active or upcoming store sales for this filter.</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="flex items-center gap-1.5 mb-1">
+          <button onclick="setSalesStoreFilter('all')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${salesStoreFilter === 'all' ? 'bg-slate-800 text-white border-indigo-500/60' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'}">All Stores</button>
+          <button onclick="setSalesStoreFilter('epic')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${salesStoreFilter === 'epic' ? 'bg-slate-800 text-white border-indigo-500/60' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'}">Epic Games</button>
+          <button onclick="setSalesStoreFilter('steam')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${salesStoreFilter === 'steam' ? 'bg-slate-800 text-white border-indigo-500/60' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'}">Steam</button>
+        </div>
+        ${activeOrUpcoming.map(ev => {
+          const startMs = new Date(ev.startUtc).getTime();
+          const endMs = new Date(ev.endUtc).getTime();
+          const isLive = now >= startMs && now <= endMs;
+          const targetMs = isLive ? endMs : startMs;
+          const countdown = calculateCountdown(targetMs);
+          const isEpic = ev.platform === 'epic';
+
+          const badgeColor = isEpic
+            ? 'bg-slate-800 text-slate-200 border-slate-700'
+            : 'bg-blue-950 text-blue-300 border-blue-800';
+          const badgeIcon = isEpic ? 'fa-brands fa-neos' : 'fa-brands fa-steam';
+
+          const statusPill = isLive
+            ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">LIVE NOW</span>`
+            : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40">UPCOMING</span>`;
+
+          const timerBoxStyle = isLive
+            ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300'
+            : 'bg-cyan-950/40 border-cyan-500/30 text-cyan-300';
+
+          return `
+            <article class="bg-slate-900 rounded-2xl border border-slate-800/80 p-4 shadow-lg">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="px-2.5 py-1 rounded-full text-xs font-semibold border flex items-center gap-1.5 ${badgeColor}">
+                  <i class="${badgeIcon}"></i> ${ev.platformLabel}
+                </div>
+                ${statusPill}
+              </div>
+
+              <h2 class="font-bold text-base text-white">${ev.title}</h2>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed">${ev.summary}</p>
+              <p class="text-[11px] text-slate-400 mt-2 flex items-center gap-1.5">
+                <i class="fa-regular fa-calendar text-indigo-400"></i> ${ev.dateRangeText}
+              </p>
+
+              <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+                <div class="timer-badge flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${timerBoxStyle}"
+                     data-target-time="${targetMs}" data-prefix="${isLive ? 'Ends: ' : 'Starts: '}">
+                  <i class="fa-solid fa-stopwatch text-xs"></i>
+                  <span class="timer-display font-mono text-xs font-bold tracking-tight">
+                    ${isLive ? 'Ends: ' : 'Starts: '}${countdown.text}
+                  </span>
+                </div>
+
+                <a href="${ev.storeUrl}" target="_blank" rel="noopener noreferrer"
+                   class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-md transition">
+                  Open Store <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+              </div>
+            </article>
+          `;
+        }).join('')}
+      `;
+
+      startLiveTickers();
+    }
+
+    function setSalesStoreFilter(store) {
+      salesStoreFilter = store;
+      renderSalesEvents();
+    }
+
+    // 4. Render Free Game Cards
     function renderGames() {
       const container = document.getElementById('gamesList');
       
@@ -405,18 +552,21 @@
           const targetTimestamp = parseInt(badge.getAttribute('data-target-time'), 10);
           if (!targetTimestamp) return;
 
+          const prefix = badge.getAttribute('data-prefix') || '';
           const res = calculateCountdown(targetTimestamp);
           const textSpan = badge.querySelector('.timer-display');
           const icon = badge.querySelector('i');
 
-          if (textSpan) textSpan.textContent = res.text;
+          if (textSpan) textSpan.textContent = `${prefix}${res.text}`;
 
-          if (res.isUrgent) {
-            badge.className = "timer-badge flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm bg-amber-950/50 border-amber-500/50 text-amber-300";
-            if (icon) icon.className = "fa-solid fa-stopwatch text-xs text-amber-400 animate-pulse";
-          } else {
-            badge.className = "timer-badge flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm bg-cyan-950/40 border-cyan-500/30 text-cyan-300";
-            if (icon) icon.className = "fa-solid fa-stopwatch text-xs text-cyan-400";
+          if (!prefix && currentFilter !== 'sales') {
+            if (res.isUrgent) {
+              badge.className = "timer-badge flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm bg-amber-950/50 border-amber-500/50 text-amber-300";
+              if (icon) icon.className = "fa-solid fa-stopwatch text-xs text-amber-400 animate-pulse";
+            } else {
+              badge.className = "timer-badge flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm bg-cyan-950/40 border-cyan-500/30 text-cyan-300";
+              if (icon) icon.className = "fa-solid fa-stopwatch text-xs text-cyan-400";
+            }
           }
         });
       }, 1000);
@@ -425,10 +575,16 @@
     function filterPlatform(platform) {
       currentFilter = platform;
       document.querySelectorAll('.filter-tab').forEach(btn => {
-        btn.className = 'filter-tab flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition';
+        btn.className = 'filter-tab flex-1 py-2 px-1.5 rounded-lg text-slate-400 hover:text-white transition truncate';
       });
-      document.getElementById(`tab-${platform}`).className = 'filter-tab flex-1 py-2 rounded-lg bg-indigo-600 text-white font-semibold transition';
-      renderGames();
+      const activeTab = document.getElementById(`tab-${platform}`);
+      if (platform === 'sales') {
+        activeTab.className = 'filter-tab flex-1 py-2 px-1.5 rounded-lg bg-indigo-600 text-white font-semibold transition truncate flex items-center justify-center gap-1';
+        renderSalesEvents();
+      } else {
+        activeTab.className = 'filter-tab flex-1 py-2 px-1.5 rounded-lg bg-indigo-600 text-white font-semibold transition truncate';
+        renderGames();
+      }
     }
 
     async function toggleAlerts() {
