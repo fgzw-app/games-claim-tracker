@@ -86,7 +86,7 @@
     <div id="gamesList" class="space-y-4">
       <div class="text-center py-12 text-slate-400">
         <i class="fa-solid fa-spinner fa-spin text-2xl mb-3 text-indigo-400"></i>
-        <p class="text-sm">Fetching Steam & Epic free games...</p>
+        <p class="text-sm">Fetching Steam & Epic full games...</p>
       </div>
     </div>
   </main>
@@ -130,97 +130,74 @@
       return plat.includes('epic') || plat.includes('steam');
     }
 
-    // Reject third-party key sites (Alienware, SteelSeries, Razer, Gleam, etc.)
-    function isDirectStorefront(game) {
-      const fullText = `${game.title || ''} ${game.instructions || ''} ${game.open_giveaway_url || ''}`.toLowerCase();
-      
-      const externalKeySites = [
-        'alienware', 'steelseries', 'razer', 'intel gaming', 'gleam.io',
-        'fanatical', 'humble bundle', 'humblebundle', 'indiegala',
-        'lenovo', 'crucial', 'overwolf', 'mmobomb', 'mmorpg.com',
-        'arp level'
-      ];
-
-      for (const keyword of externalKeySites) {
-        if (fullText.includes(keyword)) return false;
-      }
-
-      return true;
-    }
-
-    // Allow 100%-off games AND free-to-play games with free promotional bundles,
-    // while still filtering out non-game extras like soundtracks, artbooks, and beta keys
+    // Discard any expansions, DLCs, soundtracks, skins, and item packs
     function isBaseGame(game) {
       const type = (game.type || '').toLowerCase().trim();
-      if (type === 'beta') return false;
+      if (type && type !== 'game') return false;
 
-      const title = (game.title || '').toLowerCase();
-      const rejectTitleWords = [
-        'soundtrack', 'artbook', 'season pass',
-        'beta access', 'playtest'
+      const text = `${game.title || ''} ${game.description || ''}`.toLowerCase();
+      const rejectWords = [
+        ' dlc', '(dlc', '[dlc', 'dlc ',
+        'expansion', 'add-on', 'addon', 'season pass',
+        'soundtrack', 'artbook', 'starter pack', 'bonus pack',
+        'skin pack', 'cosmetic', 'in-game content', 'loot pack',
+        'beta access', 'playtest', 'item pack'
       ];
 
-      for (const word of rejectTitleWords) {
-        if (title.includes(word)) return false;
+      for (const word of rejectWords) {
+        if (text.includes(word)) return false;
       }
       return true;
     }
 
-    // Fetch helper with timeout + automatic CORS proxy fallback
-    async function fetchWithCorsFallback(targetUrl) {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+    // Discard giveaways that send you to an external site / launcher and need a
+    // separate account or key redemption (Alienware Arena, IndieGala, Gleam, etc.).
+    // GamerPower's claim links are all gamerpower.com redirects, so the real
+    // destination is only visible in the "instructions" text. Edit this list freely.
+    const EXTERNAL_ACCOUNT_PATTERNS = [
+      /alienware/i, /indiegala/i, /gleam/i, /humble/i, /fanatical/i,
+      /itch\.io/i, /prime gaming/i, /amazon/i, /ubisoft/i, /\bgog\b/i,
+      /newsletter/i, /subscribe/i, /sign[\s-]?up/i, /register/i,
+      /create (an?|your) (free )?account/i, /survey/i, /promo code/i,
+      /coupon/i, /redeem/i, /steam key/i, /discord/i
+    ];
 
-      try {
-        const directRes = await fetch(targetUrl, { signal: controller.signal });
-        clearTimeout(timeoutId);
-        if (directRes.ok) {
-          const data = await directRes.json();
-          if (Array.isArray(data)) return data;
-        }
-      } catch (e) {
-        clearTimeout(timeoutId);
-        console.warn('Direct fetch blocked/timed out, trying CORS proxy...', e.message);
-      }
-
-      const proxyController = new AbortController();
-      const proxyTimeout = setTimeout(() => proxyController.abort(), 10000);
-      try {
-        const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`;
-        const proxyRes = await fetch(proxyUrl, { signal: proxyController.signal });
-        clearTimeout(proxyTimeout);
-        if (!proxyRes.ok) throw new Error(`Proxy HTTP ${proxyRes.status}`);
-        const wrapper = await proxyRes.json();
-        const parsed = JSON.parse(wrapper.contents);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (proxyErr) {
-        clearTimeout(proxyTimeout);
-        throw proxyErr;
-      }
+    function requiresExternalAccount(game) {
+      const text = `${game.title || ''} ${game.description || ''} ${game.instructions || ''}`;
+      return EXTERNAL_ACCOUNT_PATTERNS.some(rx => rx.test(text));
     }
 
-    // 2. Fetch direct Steam & Epic games and free-to-play bundle offers
+    // 2. Fetch 100% OFF standalone games only
     async function fetchFreeGames(isManual = false) {
       const refreshIcon = document.getElementById('refreshIcon');
       if (refreshIcon && isManual) refreshIcon.classList.add('fa-spin');
 
       try {
-        const [steamResult, epicResult] = await Promise.allSettled([
-          fetchWithCorsFallback('https://www.gamerpower.com/api/giveaways?platform=steam'),
-          fetchWithCorsFallback('https://www.gamerpower.com/api/giveaways?platform=epic-games-store')
+        const timestamp = Date.now();
+        // Use type=game to automatically filter out standard in-game loot & packs
+        const [steamRes, epicRes] = await Promise.allSettled([
+          fetch(`https://www.gamerpower.com/api/giveaways?platform=steam&type=game&t=${timestamp}`),
+          fetch(`https://www.gamerpower.com/api/giveaways?platform=epic-games-store&type=game&t=${timestamp}`)
         ]);
 
-        if (steamResult.status === 'rejected' && epicResult.status === 'rejected') {
-          throw new Error(steamResult.reason?.message || 'Network or API blocked');
+        let steamData = [];
+        let epicData = [];
+
+        if (steamRes.status === 'fulfilled' && steamRes.value.ok) {
+          const json = await steamRes.value.json();
+          if (Array.isArray(json)) steamData = json;
         }
 
-        const steamData = steamResult.status === 'fulfilled' ? steamResult.value : [];
-        const epicData = epicResult.status === 'fulfilled' ? epicResult.value : [];
+        if (epicRes.status === 'fulfilled' && epicRes.value.ok) {
+          const json = await epicRes.value.json();
+          if (Array.isArray(json)) epicData = json;
+        }
 
+        // Deduplicate and strictly include only full standalone games on Steam & Epic
         const combined = [...steamData, ...epicData];
         const uniqueMap = new Map();
         combined.forEach(game => {
-          if (isSteamOrEpic(game.platforms) && isBaseGame(game) && isDirectStorefront(game)) {
+          if (isSteamOrEpic(game.platforms) && isBaseGame(game) && !requiresExternalAccount(game)) {
             uniqueMap.set(game.id, game);
           }
         });
@@ -231,15 +208,16 @@
         syncGameIdsWithCache(steamAndEpicGames);
       } catch (err) {
         console.warn("API request failed:", err);
-        document.getElementById('gameCount').textContent = 'Connection error';
-        document.getElementById('gamesList').innerHTML = `
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center">
-            <i class="fa-solid fa-circle-exclamation text-amber-400 text-3xl mb-3"></i>
-            <h3 class="text-sm font-semibold text-white mb-1">Feed Unavailable</h3>
-            <p class="text-xs text-slate-400 mb-4">Could not reach GamerPower (${err.message || 'Network timeout'}).</p>
-            <button onclick="fetchFreeGames(true)" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-xs text-white rounded-lg font-semibold transition">Try Again</button>
-          </div>
-        `;
+        if (isManual) {
+          document.getElementById('gamesList').innerHTML = `
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center">
+              <i class="fa-solid fa-circle-exclamation text-amber-400 text-3xl mb-3"></i>
+              <h3 class="text-sm font-semibold text-white mb-1">Feed Unavailable</h3>
+              <p class="text-xs text-slate-400 mb-4">Could not retrieve live giveaways right now.</p>
+              <button onclick="fetchFreeGames(true)" class="px-4 py-2 bg-indigo-600 text-xs text-white rounded-lg font-semibold">Try Again</button>
+            </div>
+          `;
+        }
       } finally {
         if (refreshIcon && isManual) refreshIcon.classList.remove('fa-spin');
       }
@@ -463,7 +441,6 @@
         const perm = await Notification.requestPermission();
         if (perm === "granted") {
           localStorage.setItem('app_alerts_enabled', 'true');
-          await syncAlertsPrefWithCache(true);
           updateNotificationBtn();
           registerPeriodicSync();
           sendLocalNotification("Alerts Enabled!", "You will be alerted when new Steam & Epic games drop.");
@@ -476,23 +453,12 @@
       const currentlyEnabled = localStorage.getItem('app_alerts_enabled') !== 'false';
       const newState = !currentlyEnabled;
       localStorage.setItem('app_alerts_enabled', newState ? 'true' : 'false');
-      await syncAlertsPrefWithCache(newState);
       
       updateNotificationBtn();
 
       if (newState) {
         registerPeriodicSync();
         sendLocalNotification("Alerts Resumed", "Background periodic checks are active.");
-      }
-    }
-
-    async function syncAlertsPrefWithCache(enabled) {
-      if (!('caches' in window)) return;
-      try {
-        const cache = await caches.open('game-tracker-data');
-        await cache.put('/alerts-enabled.json', new Response(JSON.stringify(enabled)));
-      } catch (e) {
-        console.warn('Alert pref cache sync error:', e);
       }
     }
 
@@ -559,7 +525,6 @@
         const turnOn = confirm("Alerts are turned OFF. Turn them ON to test?");
         if (turnOn) {
           localStorage.setItem('app_alerts_enabled', 'true');
-          await syncAlertsPrefWithCache(true);
           updateNotificationBtn();
         } else {
           return;
