@@ -3,10 +3,10 @@ function isSteamOrEpic(platformStr) {
   return plat.includes('epic') || plat.includes('steam');
 }
 
-// Strict filter to discard DLCs, expansions, and item packs
+// Strict filter to discard DLCs, expansions, and item packs while keeping 100%-off base games
 function isBaseGame(game) {
   const type = (game.type || '').toLowerCase().trim();
-  if (type && type !== 'game') return false;
+  if (type === 'loot' || type === 'beta') return false;
 
   const text = `${game.title || ''} ${game.description || ''}`.toLowerCase();
   const rejectWords = [
@@ -33,10 +33,10 @@ self.addEventListener('periodicsync', (event) => {
 async function checkGamesAndNotify() {
   try {
     const timestamp = Date.now();
-    // Query GamerPower with type=game
+    // Omit &type=game so 100%-off Steam store discounts aren't dropped
     const [steamRes, epicRes] = await Promise.allSettled([
-      fetch(`https://www.gamerpower.com/api/giveaways?platform=steam&type=game&t=${timestamp}`),
-      fetch(`https://www.gamerpower.com/api/giveaways?platform=epic-games-store&type=game&t=${timestamp}`)
+      fetch(`https://www.gamerpower.com/api/giveaways?platform=steam&t=${timestamp}`),
+      fetch(`https://www.gamerpower.com/api/giveaways?platform=epic-games-store&t=${timestamp}`)
     ]);
 
     let steamData = [];
@@ -47,58 +47,4 @@ async function checkGamesAndNotify() {
       if (Array.isArray(json)) steamData = json;
     }
 
-    if (epicRes.status === 'fulfilled' && epicRes.value.ok) {
-      const json = await epicRes.value.json();
-      if (Array.isArray(json)) epicData = json;
-    }
-
-    const combined = [...steamData, ...epicData];
-    const uniqueMap = new Map();
-    combined.forEach(game => {
-      if (isSteamOrEpic(game.platforms) && isBaseGame(game)) {
-        uniqueMap.set(game.id, game);
-      }
-    });
-
-    const steamAndEpicGames = Array.from(uniqueMap.values());
-    if (steamAndEpicGames.length === 0) return;
-
-    // Retrieve cached list of seen game IDs
-    const cache = await caches.open('game-tracker-data');
-    const storedRes = await cache.match('/last-seen-ids.json');
-    let knownIds = [];
-    if (storedRes) {
-      knownIds = await storedRes.json();
-    }
-
-    const currentIds = steamAndEpicGames.map(g => String(g.id));
-    const newDrops = steamAndEpicGames.filter(g => !knownIds.includes(String(g.id)));
-
-    // Only notify if brand new base games drop
-    if (knownIds.length > 0 && newDrops.length > 0) {
-      const drop = newDrops[0];
-      const isEpic = drop.platforms.toLowerCase().includes('epic');
-      const platformName = isEpic ? 'Epic Games' : 'Steam';
-
-      await self.registration.showNotification(`Free on ${platformName}: ${drop.title}`, {
-        body: '100% OFF base game. Claim before it expires!',
-        icon: 'icon-192-v2.png',
-        badge: 'icon-192-v2.png',
-        data: { url: drop.open_giveaway_url }
-      });
-    }
-
-    // Save only verified game IDs to cache
-    await cache.put('/last-seen-ids.json', new Response(JSON.stringify(currentIds)));
-  } catch (err) {
-    console.error('Background check failed:', err);
-  }
-}
-
-// Open giveaway link when notification is clicked
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  if (event.notification.data && event.notification.data.url) {
-    event.waitUntil(clients.openWindow(event.notification.data.url));
-  }
-});
+    if (epicRes.status === 'fulfilled' && epicRes.value.
