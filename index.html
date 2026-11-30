@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
-
+  
   <link rel="manifest" href="manifest.json?v=3" />
   <link rel="apple-touch-icon" href="icon-192-v2.png" />
   <link rel="icon" type="image/png" href="icon-192-v2.png" />
@@ -28,42 +28,13 @@
     <span id="toastMsg">Link copied to clipboard!</span>
   </div>
 
-  <!-- iOS Install Guide Modal -->
-  <div id="iosInstallModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
-    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-5 shadow-2xl">
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2">
-          <img src="icon-192-v2.png" alt="Logo" class="w-7 h-7 rounded-lg object-cover" />
-          <h2 class="text-sm font-bold text-white">Install on iPhone / iPad</h2>
-        </div>
-        <button type="button" onclick="closeIosInstallModal()" aria-label="Close install instructions" class="text-slate-400 hover:text-white p-1">
-          <i class="fa-solid fa-xmark text-base"></i>
-        </button>
-      </div>
-      <p class="text-xs text-slate-400 mb-3 leading-relaxed">
-        Apple restricts automatic install popups on iOS, so adding to your Home Screen takes two quick taps:
-      </p>
-      <ol class="space-y-2.5 text-xs text-slate-200 list-decimal list-inside mb-4">
-        <li>
-          Tap the <strong class="text-indigo-300">Share</strong> icon (<i class="fa-solid fa-arrow-up-from-bracket text-indigo-300 mx-0.5"></i>) in your browser toolbar.
-        </li>
-        <li>
-          Scroll down and tap <strong class="text-indigo-300">Add to Home Screen</strong>, then confirm <strong class="text-indigo-300">Add</strong>.
-        </li>
-      </ol>
-      <button type="button" onclick="closeIosInstallModal()" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
-        Got It
-      </button>
-    </div>
-  </div>
-
   <!-- Mobile App Bar -->
   <header class="sticky top-0 z-50 w-full max-w-md glass-nav border-b border-slate-800 px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2">
       <img src="icon-192-v2.png" alt="Logo" class="w-6 h-6 rounded-md object-cover shadow-sm" />
       <h1 class="font-bold text-lg tracking-tight">FreeGame<span class="text-indigo-400">Tracker</span></h1>
     </div>
-    <button id="notifyBtn" type="button" onclick="toggleAlerts()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+    <button id="notifyBtn" onclick="toggleAlerts()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
       <i class="fa-regular fa-bell" id="bellIcon"></i>
       <span id="notifyStatus">Enable Alerts</span>
     </button>
@@ -71,27 +42,16 @@
 
   <!-- Main Content -->
   <main class="w-full max-w-md px-4 mt-4 flex-1">
-
-    <!-- Unified Install App Banner for Android & iOS -->
-    <div id="installBanner" class="bg-emerald-950/35 border border-emerald-500/30 rounded-xl p-3 mb-4 flex items-center justify-between gap-3">
-      <div>
-        <p class="text-xs font-semibold text-emerald-200">Install FreeGameTracker</p>
-        <p id="installBannerSub" class="text-[11px] text-slate-400">Add to your home screen for quick access and alerts.</p>
-      </div>
-      <button id="installAppBtn" type="button" onclick="handleInstallClick()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow transition shrink-0">
-        <i class="fa-solid fa-download text-[10px]"></i> <span id="installBtnLabel">Install App</span>
-      </button>
-    </div>
-
+    
     <!-- Mobile Installation Instructions -->
-    <div id="installGuide" class="mb-4 px-1">
+    <div class="mb-4 px-1">
       <p class="text-xs font-semibold text-indigo-200 mb-1.5">How to install on mobile:</p>
       <ul class="space-y-1 text-[11px] text-slate-400 list-disc list-inside leading-relaxed">
         <li>
-          <strong class="text-slate-300">On Android (Chrome/Brave):</strong> Tap <strong class="text-indigo-300">Install App</strong> above, or tap the menu (<i class="fa-solid fa-ellipsis-vertical text-[10px] mx-0.5"></i>) and select <span class="text-indigo-300">Install app</span> or <span class="text-indigo-300">Add to Home screen</span>.
+          <strong class="text-slate-300">On Android (Chrome/Brave):</strong> Tap the menu (<i class="fa-solid fa-ellipsis-vertical text-[10px] mx-0.5"></i>) and select <span class="text-indigo-300">Install app</span> or <span class="text-indigo-300">Add to Home screen</span>.
         </li>
         <li>
-          <strong class="text-slate-300">On iPhone (iOS Safari):</strong> Tap <strong class="text-indigo-300">How to Install</strong> / <span class="text-indigo-300">Share</span> (<i class="fa-solid fa-arrow-up-from-bracket text-[10px] mx-0.5"></i>) and select <span class="text-indigo-300">Add to Home Screen</span>.
+          <strong class="text-slate-300">On iPhone (iOS Safari):</strong> Tap <span class="text-indigo-300">Share</span> (<i class="fa-solid fa-arrow-up-from-bracket text-[10px] mx-0.5"></i>) and select <span class="text-indigo-300">Add to Home Screen</span>.
         </li>
       </ul>
     </div>
@@ -100,19 +60,19 @@
     <div class="bg-indigo-950/40 border border-indigo-500/30 rounded-xl p-3 mb-4 flex items-center justify-between">
       <div>
         <p class="text-xs font-semibold text-indigo-200">Test Alerts</p>
-        <p class="text-[11px] text-slate-400" id="testAlertHint">Triggers an alert test in 3 seconds.</p>
+        <p class="text-[11px] text-slate-400">Triggers an alert test in 3 seconds.</p>
       </div>
-      <button type="button" onclick="triggerTestNotification()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1 shadow transition">
+      <button onclick="triggerTestNotification()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1 shadow transition">
         <i class="fa-solid fa-paper-plane text-[10px]"></i> Send Test
       </button>
     </div>
 
     <!-- Platform & Sales Filter Tabs -->
     <div class="flex bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs font-medium mb-4 gap-1">
-      <button type="button" onclick="filterPlatform('all')" id="tab-all" class="filter-tab flex-1 py-2 px-1.5 rounded-lg bg-indigo-600 text-white font-semibold transition truncate">Both</button>
-      <button type="button" onclick="filterPlatform('epic')" id="tab-epic" class="filter-tab flex-1 py-2 px-1.5 rounded-lg text-slate-400 hover:text-white transition truncate">Epic Games</button>
-      <button type="button" onclick="filterPlatform('steam')" id="tab-steam" class="filter-tab flex-1 py-2 px-1.5 rounded-lg text-slate-400 hover:text-white transition truncate">Steam</button>
-      <button type="button" onclick="filterPlatform('sales')" id="tab-sales" class="filter-tab flex-1 py-2 px-1.5 rounded-lg text-slate-400 hover:text-white transition truncate flex items-center justify-center gap-1">
+      <button onclick="filterPlatform('all')" id="tab-all" class="filter-tab flex-1 py-2 px-1.5 rounded-lg bg-indigo-600 text-white font-semibold transition truncate">Both</button>
+      <button onclick="filterPlatform('epic')" id="tab-epic" class="filter-tab flex-1 py-2 px-1.5 rounded-lg text-slate-400 hover:text-white transition truncate">Epic Games</button>
+      <button onclick="filterPlatform('steam')" id="tab-steam" class="filter-tab flex-1 py-2 px-1.5 rounded-lg text-slate-400 hover:text-white transition truncate">Steam</button>
+      <button onclick="filterPlatform('sales')" id="tab-sales" class="filter-tab flex-1 py-2 px-1.5 rounded-lg text-slate-400 hover:text-white transition truncate flex items-center justify-center gap-1">
         <i class="fa-solid fa-tags text-[10px]"></i> Sales
       </button>
     </div>
@@ -120,7 +80,7 @@
     <!-- Status / Refresh Bar -->
     <div class="flex justify-between items-center text-xs text-slate-400 mb-3 px-1">
       <span id="gameCount">Scanning Steam & Epic...</span>
-      <button type="button" onclick="handleRefreshClick()" class="text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
+      <button onclick="handleRefreshClick()" class="text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
         <i class="fa-solid fa-rotate-right" id="refreshIcon"></i> Refresh
       </button>
     </div>
@@ -139,9 +99,8 @@
     let currentFilter = 'all'; // 'all' | 'epic' | 'steam' | 'sales'
     let salesStoreFilter = 'all'; // 'all' | 'epic' | 'steam'
     let timerInterval = null;
-    let toastTimeout = null;
-    let deferredInstallPrompt = null;
 
+    // Active and upcoming store-wide sale events (no individual game listings)
     const STORE_SALE_EVENTS = [
       {
         id: 'steam-autumn-black-friday-2026',
@@ -189,120 +148,31 @@
       }
     ];
 
-    function isStandaloneMode() {
-      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    }
-
-    function isIosDevice() {
-      const ua = window.navigator.userAgent || '';
-      const isAppleMobile = /iPhone|iPad|iPod/i.test(ua);
-      const isIpadDesktopMode = window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1;
-      return isAppleMobile || isIpadDesktopMode;
-    }
-
-    function updateInstallUI() {
-      const banner = document.getElementById('installBanner');
-      const guide = document.getElementById('installGuide');
-      const label = document.getElementById('installBtnLabel');
-      const sub = document.getElementById('installBannerSub');
-
-      if (isStandaloneMode()) {
-        if (banner) banner.classList.add('hidden');
-        if (guide) guide.classList.add('hidden');
-        return;
-      }
-
-      if (guide) guide.classList.remove('hidden');
-
-      if (isIosDevice()) {
-        if (banner) banner.classList.remove('hidden');
-        if (label) label.textContent = 'How to Install';
-        if (sub) sub.textContent = 'See iOS Share -> Add to Home Screen steps.';
-      } else if (deferredInstallPrompt) {
-        if (banner) banner.classList.remove('hidden');
-        if (label) label.textContent = 'Install App';
-        if (sub) sub.textContent = 'Add to your home screen for quick access and alerts.';
-      } else {
-        // Keep banner visible on mobile/desktop even before beforeinstallprompt fires
-        if (banner) banner.classList.remove('hidden');
-        if (label) label.textContent = 'Install App';
-        if (sub) sub.textContent = 'Use browser menu or prompt to add to home screen.';
-      }
-    }
-
-    function openIosInstallModal() {
-      const modal = document.getElementById('iosInstallModal');
-      if (!modal) return;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeIosInstallModal() {
-      const modal = document.getElementById('iosInstallModal');
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    window.addEventListener('beforeinstallprompt', (event) => {
-      if (isStandaloneMode()) return;
-      event.preventDefault();
-      deferredInstallPrompt = event;
-      updateInstallUI();
-    });
-
-    window.addEventListener('appinstalled', () => {
-      deferredInstallPrompt = null;
-      closeIosInstallModal();
-      updateInstallUI();
-      showToast('FreeGameTracker installed!');
-    });
-
-    async function handleInstallClick() {
-      if (isIosDevice()) {
-        openIosInstallModal();
-        return;
-      }
-
-      if (!deferredInstallPrompt) {
-        showToast('Open browser menu (⋮) and tap "Install app" or "Add to Home screen".');
-        return;
-      }
-
-      deferredInstallPrompt.prompt();
-      const choiceResult = await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      updateInstallUI();
-
-      if (choiceResult && choiceResult.outcome === 'accepted') {
-        showToast('Installing FreeGameTracker...');
-      } else {
-        showToast('Installation dismissed.');
-      }
-    }
-
+    // 1. Service Worker & Periodic Background Sync Registration
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js')
         .then(async (reg) => {
+          console.log('SW Registered successfully');
           if (Notification.permission === 'granted') {
             await registerPeriodicSync(reg);
           }
         })
-        .catch((err) => console.warn('SW Registration error:', err));
+        .catch(err => console.log('SW Registration error:', err));
     }
 
     async function registerPeriodicSync(reg) {
-      const swReg = reg || (await navigator.serviceWorker.ready);
-      if ('periodicSync' in swReg && navigator.permissions) {
+      const swReg = reg || await navigator.serviceWorker.ready;
+      if ('periodicSync' in swReg) {
         try {
           const status = await navigator.permissions.query({ name: 'periodic-background-sync' });
           if (status.state === 'granted') {
             await swReg.periodicSync.register('check-games-sync', {
               minInterval: 6 * 60 * 60 * 1000
             });
+            console.log('Periodic Background Sync registered');
           }
         } catch (err) {
-          console.warn('Periodic sync registration error:', err);
+          console.log('Periodic sync registration error:', err);
         }
       }
     }
@@ -331,25 +201,20 @@
       return true;
     }
 
-    function isDirectStorefront(game) {
-      const fullText = `${game.title || ''} ${game.description || ''} ${game.instructions || ''} ${game.open_giveaway_url || ''}`.toLowerCase();
-      const externalKeySites = [
-        'alienware', 'steelseries', 'razer', 'intel gaming', 'gleam.io',
-        'fanatical', 'humble bundle', 'humblebundle', 'indiegala',
-        'lenovo', 'crucial', 'overwolf', 'mmobomb', 'mmorpg.com',
-        'key giveaway', 'steam key', 'limited keys', 'while supplies last',
-        'redeem your key', 'activate a product on steam', 'arp level', 'tier 2', 'tier 3', 'tier 4',
-        'newsletter', 'subscribe', 'sign up', 'sign-up', 'register',
-        'create an account', 'create your account', 'survey', 'promo code',
-        'coupon', 'redeem', 'discord'
-      ];
+    const EXTERNAL_ACCOUNT_PATTERNS = [
+      /alienware/i, /indiegala/i, /gleam/i, /humble/i, /fanatical/i,
+      /itch\.io/i, /prime gaming/i, /amazon/i, /ubisoft/i, /\bgog\b/i,
+      /newsletter/i, /subscribe/i, /sign[\s-]?up/i, /register/i,
+      /create (an?|your) (free )?account/i, /survey/i, /promo code/i,
+      /coupon/i, /redeem/i, /steam key/i, /discord/i
+    ];
 
-      for (const keyword of externalKeySites) {
-        if (fullText.includes(keyword)) return false;
-      }
-      return true;
+    function requiresExternalAccount(game) {
+      const text = `${game.title || ''} ${game.description || ''} ${game.instructions || ''}`;
+      return EXTERNAL_ACCOUNT_PATTERNS.some(rx => rx.test(text));
     }
 
+    // 2. Fetch 100% OFF standalone games only
     async function fetchFreeGames(isManual = false) {
       const refreshIcon = document.getElementById('refreshIcon');
       if (refreshIcon && isManual) refreshIcon.classList.add('fa-spin');
@@ -376,9 +241,9 @@
 
         const combined = [...steamData, ...epicData];
         const uniqueMap = new Map();
-        combined.forEach((game) => {
-          if (game && game.id != null && isSteamOrEpic(game.platforms) && isBaseGame(game) && isDirectStorefront(game)) {
-            uniqueMap.set(String(game.id), game);
+        combined.forEach(game => {
+          if (isSteamOrEpic(game.platforms) && isBaseGame(game) && !requiresExternalAccount(game)) {
+            uniqueMap.set(game.id, game);
           }
         });
 
@@ -387,16 +252,16 @@
         if (currentFilter !== 'sales') {
           renderGames();
         }
-        await syncGameIdsWithCache(steamAndEpicGames);
+        syncGameIdsWithCache(steamAndEpicGames);
       } catch (err) {
-        console.warn('API request failed:', err);
+        console.warn("API request failed:", err);
         if (isManual && currentFilter !== 'sales') {
           document.getElementById('gamesList').innerHTML = `
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center">
               <i class="fa-solid fa-circle-exclamation text-amber-400 text-3xl mb-3"></i>
               <h3 class="text-sm font-semibold text-white mb-1">Feed Unavailable</h3>
               <p class="text-xs text-slate-400 mb-4">Could not retrieve live giveaways right now.</p>
-              <button type="button" onclick="fetchFreeGames(true)" class="px-4 py-2 bg-indigo-600 text-xs text-white rounded-lg font-semibold">Try Again</button>
+              <button onclick="fetchFreeGames(true)" class="px-4 py-2 bg-indigo-600 text-xs text-white rounded-lg font-semibold">Try Again</button>
             </div>
           `;
         }
@@ -420,45 +285,32 @@
       if (!('caches' in window)) return;
       try {
         const cache = await caches.open('game-tracker-data');
-        const ids = games.map((g) => String(g.id));
-        await cache.put('/last-seen-ids.json', new Response(JSON.stringify(ids), {
-          headers: { 'Content-Type': 'application/json' }
-        }));
+        const ids = games.map(g => String(g.id));
+        await cache.put('/last-seen-ids.json', new Response(JSON.stringify(ids)));
       } catch (e) {
         console.warn('Cache sync error:', e);
       }
     }
 
     function parseTargetDate(endDateStr) {
-      if (typeof endDateStr !== 'string') {
-        return getNextThursdayTimestamp();
-      }
-      const trimmed = endDateStr.trim();
-      if (!trimmed || trimmed === 'N/A' || trimmed.includes('0000')) {
-        return getNextThursdayTimestamp();
+      if (!endDateStr || endDateStr === 'N/A' || endDateStr.includes('0000')) {
+        const now = new Date();
+        const nextThursday = new Date();
+        nextThursday.setUTCDate(now.getUTCDate() + ((4 + 7 - now.getUTCDay()) % 7 || 7));
+        nextThursday.setUTCHours(15, 0, 0, 0);
+        return nextThursday.getTime();
       }
 
-      const cleanStr = trimmed.replace(' ', 'T');
-      const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(cleanStr);
-      const parsed = hasTimezone ? new Date(cleanStr).getTime() : new Date(cleanStr + 'Z').getTime();
+      const cleanStr = endDateStr.trim().replace(' ', 'T');
+      const timestamp = new Date(cleanStr).getTime() || new Date(cleanStr + 'Z').getTime();
 
-      if (Number.isFinite(parsed)) return parsed;
+      if (!isNaN(timestamp)) return timestamp;
       return Date.now() + 48 * 60 * 60 * 1000;
-    }
-
-    function getNextThursdayTimestamp() {
-      const now = new Date();
-      const nextThursday = new Date(Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate() + ((4 + 7 - now.getUTCDay()) % 7 || 7),
-        15, 0, 0, 0
-      ));
-      return nextThursday.getTime();
     }
 
     function calculateCountdown(targetTimestamp) {
       const diff = targetTimestamp - Date.now();
+
       if (diff <= 0) return { text: 'Ending soon', isUrgent: true };
 
       const totalSec = Math.floor(diff / 1000);
@@ -487,7 +339,7 @@
       const shareData = {
         title: `Free Game: ${title}`,
         text: `Grab "${title}" for FREE on ${platform}!`,
-        url
+        url: url
       };
 
       if (navigator.share) {
@@ -496,11 +348,11 @@
         } catch (err) {
           if (err.name !== 'AbortError') console.warn('Share error:', err);
         }
-      } else if (url) {
+      } else {
         try {
           await navigator.clipboard.writeText(url);
           showToast('Game link copied to clipboard!');
-        } catch {
+        } catch (err) {
           showToast('Could not copy link.');
         }
       }
@@ -513,25 +365,25 @@
       toast.classList.remove('translate-y-20', 'opacity-0');
       toast.classList.add('translate-y-0', 'opacity-100');
 
-      if (toastTimeout) clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
+      setTimeout(() => {
         toast.classList.remove('translate-y-0', 'opacity-100');
         toast.classList.add('translate-y-20', 'opacity-0');
       }, 2500);
     }
 
+    // 3. Render Sales Events Only (No Individual Games)
     function renderSalesEvents() {
       const container = document.getElementById('gamesList');
       const now = Date.now();
 
-      const activeOrUpcoming = STORE_SALE_EVENTS.filter((ev) => {
+      const activeOrUpcoming = STORE_SALE_EVENTS.filter(ev => {
         const endMs = new Date(ev.endUtc).getTime();
-        if (!Number.isFinite(endMs) || endMs <= now) return false;
+        if (endMs <= now) return false;
         if (salesStoreFilter !== 'all' && ev.platform !== salesStoreFilter) return false;
         return true;
       });
 
-      const liveCount = activeOrUpcoming.filter((ev) => now >= new Date(ev.startUtc).getTime()).length;
+      const liveCount = activeOrUpcoming.filter(ev => now >= new Date(ev.startUtc).getTime()).length;
       document.getElementById('gameCount').textContent = `${liveCount} live sale${liveCount === 1 ? '' : 's'} · ${activeOrUpcoming.length} total`;
 
       if (activeOrUpcoming.length === 0) {
@@ -541,11 +393,11 @@
 
       container.innerHTML = `
         <div class="flex items-center gap-1.5 mb-1">
-          <button type="button" onclick="setSalesStoreFilter('all')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${salesStoreFilter === 'all' ? 'bg-slate-800 text-white border-indigo-500/60' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'}">All Stores</button>
-          <button type="button" onclick="setSalesStoreFilter('epic')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${salesStoreFilter === 'epic' ? 'bg-slate-800 text-white border-indigo-500/60' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'}">Epic Games</button>
-          <button type="button" onclick="setSalesStoreFilter('steam')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${salesStoreFilter === 'steam' ? 'bg-slate-800 text-white border-indigo-500/60' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'}">Steam</button>
+          <button onclick="setSalesStoreFilter('all')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${salesStoreFilter === 'all' ? 'bg-slate-800 text-white border-indigo-500/60' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'}">All Stores</button>
+          <button onclick="setSalesStoreFilter('epic')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${salesStoreFilter === 'epic' ? 'bg-slate-800 text-white border-indigo-500/60' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'}">Epic Games</button>
+          <button onclick="setSalesStoreFilter('steam')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${salesStoreFilter === 'steam' ? 'bg-slate-800 text-white border-indigo-500/60' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'}">Steam</button>
         </div>
-        ${activeOrUpcoming.map((ev) => {
+        ${activeOrUpcoming.map(ev => {
           const startMs = new Date(ev.startUtc).getTime();
           const endMs = new Date(ev.endUtc).getTime();
           const isLive = now >= startMs && now <= endMs;
@@ -608,10 +460,11 @@
       renderSalesEvents();
     }
 
+    // 4. Render Free Game Cards
     function renderGames() {
       const container = document.getElementById('gamesList');
-
-      const filtered = steamAndEpicGames.filter((game) => {
+      
+      const filtered = steamAndEpicGames.filter(game => {
         const plat = (game.platforms || '').toLowerCase();
         if (currentFilter === 'epic') return plat.includes('epic');
         if (currentFilter === 'steam') return plat.includes('steam');
@@ -625,7 +478,7 @@
         return;
       }
 
-      container.innerHTML = filtered.map((game) => {
+      container.innerHTML = filtered.map(game => {
         const isEpic = (game.platforms || '').toLowerCase().includes('epic');
         const badgeColor = isEpic ? 'bg-slate-800 text-slate-200 border-slate-700' : 'bg-blue-950 text-blue-300 border-blue-800';
         const badgeIcon = isEpic ? 'fa-brands fa-neos' : 'fa-brands fa-steam';
@@ -634,20 +487,21 @@
         const targetTimestamp = parseTargetDate(game.end_date);
         const timer = calculateCountdown(targetTimestamp);
 
-        const badgeStyle = timer.isUrgent
-          ? 'bg-amber-950/50 border-amber-500/50 text-amber-300'
-          : 'bg-cyan-950/40 border-cyan-500/30 text-cyan-300';
+        const badgeStyle = timer.isUrgent 
+          ? "bg-amber-950/50 border-amber-500/50 text-amber-300"
+          : "bg-cyan-950/40 border-cyan-500/30 text-cyan-300";
 
-        const iconStyle = timer.isUrgent
-          ? 'text-amber-400 animate-pulse'
-          : 'text-cyan-400';
+        const iconStyle = timer.isUrgent 
+          ? "text-amber-400 animate-pulse" 
+          : "text-cyan-400";
 
-        const imgSrc = game.thumbnail || game.image || 'icon-192-v2.png';
+        const safeTitle = (game.title || '').replace(/'/g, "\\'");
+        const safeUrl = (game.open_giveaway_url || '').replace(/'/g, "\\'");
 
         return `
           <article class="bg-slate-900 rounded-2xl border border-slate-800/80 overflow-hidden shadow-lg">
             <div class="relative">
-              <img src="${imgSrc}" alt="" class="w-full h-44 object-cover" loading="lazy" />
+              <img src="${game.thumbnail || game.image}" alt="${game.title}" class="w-full h-44 object-cover" loading="lazy" />
               <div class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-xs font-semibold border flex items-center gap-1.5 shadow-md ${badgeColor}">
                 <i class="${badgeIcon}"></i> ${badgeName}
               </div>
@@ -657,11 +511,11 @@
             </div>
 
             <div class="p-4">
-              <h2 class="font-bold text-base text-white line-clamp-1 game-title-text"></h2>
-              <p class="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed game-desc-text"></p>
-
+              <h2 class="font-bold text-base text-white line-clamp-1">${game.title}</h2>
+              <p class="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">${game.description || 'Limited time giveaway.'}</p>
+              
               <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
-                <div class="timer-badge flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm ${badgeStyle}"
+                <div class="timer-badge flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm ${badgeStyle}" 
                      data-target-time="${targetTimestamp}">
                   <i class="fa-solid fa-stopwatch text-xs ${iconStyle}"></i>
                   <span class="timer-display font-mono text-xs font-bold tracking-tight">
@@ -670,13 +524,12 @@
                 </div>
 
                 <div class="flex items-center gap-1.5">
-                  <button type="button"
-                          title="Share Game"
-                          class="share-btn p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl border border-slate-700 transition flex items-center justify-center"
-                          data-game-id="${String(game.id)}">
+                  <button onclick="shareGame('${safeTitle}', '${badgeName}', '${safeUrl}')" 
+                          title="Share Game" 
+                          class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl border border-slate-700 transition flex items-center justify-center">
                     <i class="fa-solid fa-share-nodes text-xs"></i>
                   </button>
-                  <a href="${game.open_giveaway_url || '#'}" target="_blank" rel="noopener noreferrer"
+                  <a href="${game.open_giveaway_url}" target="_blank" rel="noopener noreferrer" 
                      class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-md transition">
                     Claim <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
@@ -687,37 +540,17 @@
         `;
       }).join('');
 
-      const articles = container.querySelectorAll('article');
-      filtered.forEach((game, idx) => {
-        const art = articles[idx];
-        if (!art) return;
-        const titleEl = art.querySelector('.game-title-text');
-        const descEl = art.querySelector('.game-desc-text');
-        if (titleEl) titleEl.textContent = game.title || 'Untitled Game';
-        if (descEl) descEl.textContent = game.description || 'Limited time giveaway.';
-      });
-
       startLiveTickers();
     }
-
-    document.getElementById('gamesList').addEventListener('click', (event) => {
-      const btn = event.target.closest('.share-btn');
-      if (!btn) return;
-      const gameId = btn.getAttribute('data-game-id');
-      const game = steamAndEpicGames.find((g) => String(g.id) === gameId);
-      if (!game) return;
-      const badgeName = (game.platforms || '').toLowerCase().includes('epic') ? 'Epic Games' : 'Steam';
-      shareGame(game.title || 'Free Game', badgeName, game.open_giveaway_url || '');
-    });
 
     function startLiveTickers() {
       if (timerInterval) clearInterval(timerInterval);
 
       timerInterval = setInterval(() => {
         const badges = document.querySelectorAll('.timer-badge');
-        badges.forEach((badge) => {
+        badges.forEach(badge => {
           const targetTimestamp = parseInt(badge.getAttribute('data-target-time'), 10);
-          if (!Number.isFinite(targetTimestamp)) return;
+          if (!targetTimestamp) return;
 
           const prefix = badge.getAttribute('data-prefix') || '';
           const res = calculateCountdown(targetTimestamp);
@@ -728,11 +561,11 @@
 
           if (!prefix && currentFilter !== 'sales') {
             if (res.isUrgent) {
-              badge.className = 'timer-badge flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm bg-amber-950/50 border-amber-500/50 text-amber-300';
-              if (icon) icon.className = 'fa-solid fa-stopwatch text-xs text-amber-400 animate-pulse';
+              badge.className = "timer-badge flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm bg-amber-950/50 border-amber-500/50 text-amber-300";
+              if (icon) icon.className = "fa-solid fa-stopwatch text-xs text-amber-400 animate-pulse";
             } else {
-              badge.className = 'timer-badge flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm bg-cyan-950/40 border-cyan-500/30 text-cyan-300';
-              if (icon) icon.className = 'fa-solid fa-stopwatch text-xs text-cyan-400';
+              badge.className = "timer-badge flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm bg-cyan-950/40 border-cyan-500/30 text-cyan-300";
+              if (icon) icon.className = "fa-solid fa-stopwatch text-xs text-cyan-400";
             }
           }
         });
@@ -741,12 +574,10 @@
 
     function filterPlatform(platform) {
       currentFilter = platform;
-      document.querySelectorAll('.filter-tab').forEach((btn) => {
+      document.querySelectorAll('.filter-tab').forEach(btn => {
         btn.className = 'filter-tab flex-1 py-2 px-1.5 rounded-lg text-slate-400 hover:text-white transition truncate';
       });
       const activeTab = document.getElementById(`tab-${platform}`);
-      if (!activeTab) return;
-
       if (platform === 'sales') {
         activeTab.className = 'filter-tab flex-1 py-2 px-1.5 rounded-lg bg-indigo-600 text-white font-semibold transition truncate flex items-center justify-center gap-1';
         renderSalesEvents();
@@ -757,18 +588,18 @@
     }
 
     async function toggleAlerts() {
-      if (!('Notification' in window)) {
-        showToast('This browser does not support notifications.');
+      if (!("Notification" in window)) {
+        alert("This browser does not support notifications.");
         return;
       }
 
-      if (Notification.permission !== 'granted') {
+      if (Notification.permission !== "granted") {
         const perm = await Notification.requestPermission();
-        if (perm === 'granted') {
+        if (perm === "granted") {
           localStorage.setItem('app_alerts_enabled', 'true');
           updateNotificationBtn();
-          await registerPeriodicSync();
-          await sendLocalNotification('Alerts Enabled!', 'You will be alerted when new Steam & Epic games drop.');
+          registerPeriodicSync();
+          sendLocalNotification("Alerts Enabled!", "You will be alerted when new Steam & Epic games drop.");
         } else {
           updateNotificationBtn();
         }
@@ -778,14 +609,12 @@
       const currentlyEnabled = localStorage.getItem('app_alerts_enabled') !== 'false';
       const newState = !currentlyEnabled;
       localStorage.setItem('app_alerts_enabled', newState ? 'true' : 'false');
-
+      
       updateNotificationBtn();
 
       if (newState) {
-        await registerPeriodicSync();
-        await sendLocalNotification('Alerts Resumed', 'Background periodic checks are active.');
-      } else {
-        showToast('Alerts paused.');
+        registerPeriodicSync();
+        sendLocalNotification("Alerts Resumed", "Background periodic checks are active.");
       }
     }
 
@@ -794,15 +623,15 @@
       if (!isAlertsEnabled) return;
 
       const options = {
-        body,
-        icon: 'icon-192-v2.png',
-        badge: 'icon-192-v2.png',
+        body: body,
+        icon: "icon-192-v2.png",
+        badge: "icon-192-v2.png",
         vibrate: [200, 100, 200]
       };
 
       if ('serviceWorker' in navigator) {
         const reg = await navigator.serviceWorker.ready;
-        await reg.showNotification(title, options);
+        reg.showNotification(title, options);
       } else if (Notification.permission === 'granted') {
         new Notification(title, options);
       }
@@ -813,58 +642,57 @@
       const icon = document.getElementById('bellIcon');
       const btn = document.getElementById('notifyBtn');
 
-      const permGranted = window.Notification && Notification.permission === 'granted';
+      const permGranted = window.Notification && Notification.permission === "granted";
       const isAlertsEnabled = localStorage.getItem('app_alerts_enabled') !== 'false';
 
       if (permGranted && isAlertsEnabled) {
-        statusText.textContent = 'Alerts On';
-        icon.className = 'fa-solid fa-bell text-emerald-400';
-        btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-950/40 text-emerald-300 border border-emerald-700/50 hover:bg-emerald-900/50 transition';
+        statusText.textContent = "Alerts On";
+        icon.className = "fa-solid fa-bell text-emerald-400";
+        btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-950/40 text-emerald-300 border border-emerald-700/50 hover:bg-emerald-900/50 transition";
       } else if (permGranted && !isAlertsEnabled) {
-        statusText.textContent = 'Alerts Off';
-        icon.className = 'fa-solid fa-bell-slash text-slate-400';
-        btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700 transition';
+        statusText.textContent = "Alerts Off";
+        icon.className = "fa-solid fa-bell-slash text-slate-400";
+        btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700 transition";
       } else {
-        statusText.textContent = 'Enable Alerts';
-        icon.className = 'fa-regular fa-bell';
-        btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition';
+        statusText.textContent = "Enable Alerts";
+        icon.className = "fa-regular fa-bell";
+        btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition";
       }
     }
 
     async function triggerTestNotification() {
-      const hint = document.getElementById('testAlertHint');
-
-      if (!('Notification' in window)) {
-        showToast('Notifications are not supported on this browser.');
+      if (!("Notification" in window)) {
+        alert("Notifications are not supported on this browser.");
         return;
       }
 
       let perm = Notification.permission;
-      if (perm !== 'granted') {
+      if (perm !== "granted") {
         perm = await Notification.requestPermission();
       }
 
-      if (perm !== 'granted') {
-        showToast('Enable notification permissions in browser settings first.');
+      if (perm !== "granted") {
+        alert("Please enable notification permissions in your browser settings.");
         updateNotificationBtn();
         return;
       }
 
       if (localStorage.getItem('app_alerts_enabled') === 'false') {
-        localStorage.setItem('app_alerts_enabled', 'true');
-        updateNotificationBtn();
-        showToast('Alerts turned ON for test.');
+        const turnOn = confirm("Alerts are turned OFF. Turn them ON to test?");
+        if (turnOn) {
+          localStorage.setItem('app_alerts_enabled', 'true');
+          updateNotificationBtn();
+        } else {
+          return;
+        }
       }
 
-      if (hint) hint.textContent = 'Sending test alert in 3 seconds...';
-      showToast('Test alert scheduled in 3 seconds');
-
-      setTimeout(async () => {
-        await sendLocalNotification(
-          '🎮 Free Game Alert (Test)',
-          'This is a test notification, if you see this means it works, yeah science!'
+      alert("Triggering test in 3 seconds! Minimize your browser or lock your screen now.");
+      setTimeout(() => {
+        sendLocalNotification(
+          "🎮 Free Game Alert (Test)",
+          "This is a test notification, if you see this means it works, yeah science!"
         );
-        if (hint) hint.textContent = 'Triggers an alert test in 3 seconds.';
       }, 3000);
     }
 
@@ -875,7 +703,6 @@
     });
 
     // Init
-    updateInstallUI();
     updateNotificationBtn();
     fetchFreeGames();
   </script>
