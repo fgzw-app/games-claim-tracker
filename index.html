@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="FreeGameTracker" />
-  <title>Free Game Tracker | Steam & Epic Only</title>
+  <title>Free Game & Sale Tracker | Steam & Epic</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
@@ -22,7 +22,7 @@
 </head>
 <body class="min-h-screen pb-20 flex flex-col items-center">
 
-  <!-- Toast Notification for Desktop / Fallback -->
+  <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-slate-800 text-white border border-slate-700 px-4 py-2 rounded-xl text-xs font-semibold shadow-2xl flex items-center gap-2">
     <i class="fa-solid fa-circle-check text-emerald-400"></i>
     <span id="toastMsg">Link copied to clipboard!</span>
@@ -42,28 +42,14 @@
 
   <!-- Main Content -->
   <main class="w-full max-w-md px-4 mt-4 flex-1">
-    
-    <!-- Mobile Installation Instructions -->
-    <div class="mb-4 px-1">
-      <p class="text-xs font-semibold text-indigo-200 mb-1.5">How to install on mobile:</p>
-      <ul class="space-y-1 text-[11px] text-slate-400 list-disc list-inside leading-relaxed">
-        <li>
-          <strong class="text-slate-300">On Android (Chrome/Brave):</strong> Tap the menu (<i class="fa-solid fa-ellipsis-vertical text-[10px] mx-0.5"></i>) and select <span class="text-indigo-300">Install app</span> or <span class="text-indigo-300">Add to Home screen</span>.
-        </li>
-        <li>
-          <strong class="text-slate-300">On iPhone (iOS Safari):</strong> Tap <span class="text-indigo-300">Share</span> (<i class="fa-solid fa-arrow-up-from-bracket text-[10px] mx-0.5"></i>) and select <span class="text-indigo-300">Add to Home Screen</span>.
-        </li>
-      </ul>
-    </div>
 
-    <!-- Test Notification Trigger Banner -->
-    <div class="bg-indigo-950/40 border border-indigo-500/30 rounded-xl p-3 mb-4 flex items-center justify-between">
-      <div>
-        <p class="text-xs font-semibold text-indigo-200">Test Alerts</p>
-        <p class="text-[11px] text-slate-400">Triggers an alert test in 3 seconds.</p>
-      </div>
-      <button onclick="triggerTestNotification()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1 shadow transition">
-        <i class="fa-solid fa-paper-plane text-[10px]"></i> Send Test
+    <!-- Primary Mode Switcher: 100% Free vs Current Sales -->
+    <div class="grid grid-cols-2 gap-2 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 mb-3">
+      <button onclick="switchMode('free')" id="mode-free" class="py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow flex items-center justify-center gap-1.5 transition">
+        <i class="fa-solid fa-gift"></i> 100% Free
+      </button>
+      <button onclick="switchMode('sales')" id="mode-sales" class="py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white flex items-center justify-center gap-1.5 transition">
+        <i class="fa-solid fa-tags"></i> Current Sales
       </button>
     </div>
 
@@ -74,25 +60,39 @@
       <button onclick="filterPlatform('steam')" id="tab-steam" class="filter-tab flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition">Steam</button>
     </div>
 
+    <!-- Sort Selector (Visible in Sales Mode) -->
+    <div id="salesSortBar" class="hidden flex items-center justify-between bg-slate-900/60 border border-slate-800 rounded-xl px-3 py-2 mb-3 text-xs">
+      <span class="text-slate-400">Sort deals by:</span>
+      <select id="salesSortSelect" onchange="fetchActiveSales(true)" class="bg-slate-800 text-slate-200 border border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none">
+        <option value="DealRating">Best Deal Rating</option>
+        <option value="Savings">Highest % Discount</option>
+        <option value="Price">Lowest Price</option>
+        <option value="Metacritic">Top Rated (Metacritic)</option>
+      </select>
+    </div>
+
     <!-- Status / Refresh Bar -->
     <div class="flex justify-between items-center text-xs text-slate-400 mb-3 px-1">
       <span id="gameCount">Scanning Steam & Epic...</span>
-      <button onclick="fetchFreeGames(true)" class="text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
+      <button onclick="refreshCurrentView()" class="text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
         <i class="fa-solid fa-rotate-right" id="refreshIcon"></i> Refresh
       </button>
     </div>
 
-    <!-- Games Feed Container -->
+    <!-- Games / Sales Feed Container -->
     <div id="gamesList" class="space-y-4">
       <div class="text-center py-12 text-slate-400">
         <i class="fa-solid fa-spinner fa-spin text-2xl mb-3 text-indigo-400"></i>
-        <p class="text-sm">Fetching Steam & Epic full games...</p>
+        <p class="text-sm">Fetching Steam & Epic free games...</p>
       </div>
     </div>
   </main>
 
   <script>
+    let currentMode = 'free'; // 'free' | 'sales'
     let steamAndEpicGames = [];
+    let currentSalesDeals = [];
+    let salesLoaded = false;
     let currentFilter = 'all';
     let timerInterval = null;
 
@@ -100,7 +100,6 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js')
         .then(async (reg) => {
-          console.log('SW Registered successfully');
           if (Notification.permission === 'granted') {
             await registerPeriodicSync(reg);
           }
@@ -117,7 +116,6 @@
             await swReg.periodicSync.register('check-games-sync', {
               minInterval: 6 * 60 * 60 * 1000
             });
-            console.log('Periodic Background Sync registered');
           }
         } catch (err) {
           console.log('Periodic sync registration error:', err);
@@ -125,96 +123,278 @@
       }
     }
 
+    function switchMode(mode) {
+      currentMode = mode;
+      const freeBtn = document.getElementById('mode-free');
+      const salesBtn = document.getElementById('mode-sales');
+      const sortBar = document.getElementById('salesSortBar');
+
+      if (mode === 'free') {
+        freeBtn.className = 'py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow flex items-center justify-center gap-1.5 transition';
+        salesBtn.className = 'py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white flex items-center justify-center gap-1.5 transition';
+        sortBar.classList.add('hidden');
+        renderFreeGames();
+      } else {
+        salesBtn.className = 'py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow flex items-center justify-center gap-1.5 transition';
+        freeBtn.className = 'py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white flex items-center justify-center gap-1.5 transition';
+        sortBar.classList.remove('hidden');
+        if (!salesLoaded) {
+          fetchActiveSales(true);
+        } else {
+          renderActiveSales();
+        }
+      }
+    }
+
+    function refreshCurrentView() {
+      if (currentMode === 'free') {
+        fetchFreeGames(true);
+      } else {
+        fetchActiveSales(true);
+      }
+    }
+
+    // 2. Fetch Ongoing Sales from CheapShark API (Store 1 = Steam, Store 25 = Epic Games Store)
+    async function fetchActiveSales(isManual = false) {
+      const refreshIcon = document.getElementById('refreshIcon');
+      const container = document.getElementById('gamesList');
+      if (refreshIcon && isManual) refreshIcon.classList.add('fa-spin');
+
+      if (!salesLoaded) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-slate-400">
+            <i class="fa-solid fa-spinner fa-spin text-2xl mb-3 text-indigo-400"></i>
+            <p class="text-sm">Loading ongoing Steam & Epic sales...</p>
+          </div>
+        `;
+      }
+
+      try {
+        const sortBy = document.getElementById('salesSortSelect')?.value || 'DealRating';
+        const [steamRes, epicRes] = await Promise.allSettled([
+          fetch(`https://www.cheapshark.com/api/1.0/deals?storeID=1&onSale=1&lowerPrice=0.01&pageSize=25&sortBy=${sortBy}`),
+          fetch(`https://www.cheapshark.com/api/1.0/deals?storeID=25&onSale=1&lowerPrice=0.01&pageSize=25&sortBy=${sortBy}`)
+        ]);
+
+        let steamDeals = [];
+        let epicDeals = [];
+
+        if (steamRes.status === 'fulfilled' && steamRes.value.ok) {
+          const data = await steamRes.value.json();
+          if (Array.isArray(data)) {
+            steamDeals = data.filter(d => String(d.storeID) === '1' && d.isOnSale === '1');
+          }
+        }
+        if (epicRes.status === 'fulfilled' && epicRes.value.ok) {
+          const data = await epicRes.value.json();
+          if (Array.isArray(data)) {
+            epicDeals = data.filter(d => String(d.storeID) === '25' && d.isOnSale === '1');
+          }
+        }
+
+        // Interleave Steam and Epic deals so both stores are visible in "Both" view
+        const merged = [];
+        const maxLen = Math.max(steamDeals.length, epicDeals.length);
+        for (let i = 0; i < maxLen; i++) {
+          if (steamDeals[i]) merged.push(steamDeals[i]);
+          if (epicDeals[i]) merged.push(epicDeals[i]);
+        }
+
+        currentSalesDeals = merged;
+        salesLoaded = true;
+        if (currentMode === 'sales') renderActiveSales();
+      } catch (err) {
+        console.warn('Sales fetch failed:', err);
+        if (currentMode === 'sales') {
+          document.getElementById('gameCount').textContent = 'Sales unavailable';
+          container.innerHTML = `
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center">
+              <i class="fa-solid fa-circle-exclamation text-amber-400 text-3xl mb-3"></i>
+              <h3 class="text-sm font-semibold text-white mb-1">Could Not Load Sales</h3>
+              <p class="text-xs text-slate-400 mb-4">Deals feed is temporarily unreachable.</p>
+              <button onclick="fetchActiveSales(true)" class="px-4 py-2 bg-indigo-600 text-xs text-white rounded-lg font-semibold">Try Again</button>
+            </div>
+          `;
+        }
+      } finally {
+        if (refreshIcon && isManual) refreshIcon.classList.remove('fa-spin');
+      }
+    }
+
+    function renderActiveSales() {
+      const container = document.getElementById('gamesList');
+      const filtered = currentSalesDeals.filter(deal => {
+        const sid = String(deal.storeID);
+        if (currentFilter === 'steam') return sid === '1';
+        if (currentFilter === 'epic') return sid === '25';
+        return sid === '1' || sid === '25';
+      });
+
+      document.getElementById('gameCount').textContent = `${filtered.length} ongoing sale${filtered.length === 1 ? '' : 's'} on Steam & Epic`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-slate-500">No ongoing sales found for this store filter.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(deal => {
+        const isEpic = String(deal.storeID) === '25';
+        const badgeColor = isEpic ? 'bg-slate-800 text-slate-200 border-slate-700' : 'bg-blue-950 text-blue-300 border-blue-800';
+        const badgeIcon = isEpic ? 'fa-brands fa-neos' : 'fa-brands fa-steam';
+        const badgeName = isEpic ? 'Epic Games' : 'Steam';
+        const discountPct = Math.round(parseFloat(deal.savings || 0));
+        const dealUrl = `https://www.cheapshark.com/redirect?dealID=${encodeURIComponent(deal.dealID)}`;
+        const safeTitle = (deal.title || '').replace(/'/g, "\\'");
+
+        const ratingBadge = deal.metacriticScore && parseInt(deal.metacriticScore, 10) > 0
+          ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700">Metacritic ${deal.metacriticScore}</span>`
+          : (deal.steamRatingPercent && parseInt(deal.steamRatingPercent, 10) > 0
+              ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">Steam ${deal.steamRatingPercent}%</span>`
+              : `<span class="text-[11px] text-slate-400">On Sale Now</span>`);
+
+        return `
+          <article class="bg-slate-900 rounded-2xl border border-slate-800/80 overflow-hidden shadow-lg">
+            <div class="relative bg-slate-950">
+              <img src="${deal.thumb}" alt="${deal.title}" class="w-full h-36 object-cover" loading="lazy" />
+              <div class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-xs font-semibold border flex items-center gap-1.5 shadow-md ${badgeColor}">
+                <i class="${badgeIcon}"></i> ${badgeName}
+              </div>
+              <div class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded text-[11px] font-bold bg-indigo-500 text-white shadow-md">
+                -${discountPct}% OFF
+              </div>
+            </div>
+
+            <div class="p-4">
+              <h2 class="font-bold text-base text-white line-clamp-1">${deal.title}</h2>
+              <div class="mt-1.5 flex items-center gap-2">
+                ${ratingBadge}
+              </div>
+              
+              <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+                <div class="flex items-baseline gap-2">
+                  <span class="text-base font-extrabold text-emerald-400">$${deal.salePrice}</span>
+                  <span class="text-xs text-slate-500 line-through">$${deal.normalPrice}</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button onclick="shareGame('${safeTitle}', '${badgeName} ($${deal.salePrice})', '${dealUrl}')" 
+                          title="Share Deal" 
+                          class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl border border-slate-700 transition flex items-center justify-center">
+                    <i class="fa-solid fa-share-nodes text-xs"></i>
+                  </button>
+                  <a href="${dealUrl}" target="_blank" rel="noopener noreferrer" 
+                     class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-md transition">
+                    View Deal <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // 3. 100%-Off Free Games Logic
     function isSteamOrEpic(platformStr) {
       const plat = (platformStr || '').toLowerCase();
       return plat.includes('epic') || plat.includes('steam');
     }
 
-    // Discard any expansions, DLCs, soundtracks, skins, and item packs
-    function isBaseGame(game) {
-      const type = (game.type || '').toLowerCase().trim();
-      if (type && type !== 'game') return false;
-
-      const text = `${game.title || ''} ${game.description || ''}`.toLowerCase();
-      const rejectWords = [
-        ' dlc', '(dlc', '[dlc', 'dlc ',
-        'expansion', 'add-on', 'addon', 'season pass',
-        'soundtrack', 'artbook', 'starter pack', 'bonus pack',
-        'skin pack', 'cosmetic', 'in-game content', 'loot pack',
-        'beta access', 'playtest', 'item pack'
+    function isDirectStorefront(game) {
+      const fullText = `${game.title || ''} ${game.instructions || ''} ${game.open_giveaway_url || ''}`.toLowerCase();
+      const externalKeySites = [
+        'alienware', 'steelseries', 'razer', 'intel gaming', 'gleam.io',
+        'fanatical', 'humble bundle', 'humblebundle', 'indiegala',
+        'lenovo', 'crucial', 'overwolf', 'mmobomb', 'mmorpg.com',
+        'arp level'
       ];
-
-      for (const word of rejectWords) {
-        if (text.includes(word)) return false;
+      for (const keyword of externalKeySites) {
+        if (fullText.includes(keyword)) return false;
       }
       return true;
     }
 
-    // Discard giveaways that send you to an external site / launcher and need a
-    // separate account or key redemption (Alienware Arena, IndieGala, Gleam, etc.).
-    // GamerPower's claim links are all gamerpower.com redirects, so the real
-    // destination is only visible in the "instructions" text. Edit this list freely.
-    const EXTERNAL_ACCOUNT_PATTERNS = [
-      /alienware/i, /indiegala/i, /gleam/i, /humble/i, /fanatical/i,
-      /itch\.io/i, /prime gaming/i, /amazon/i, /ubisoft/i, /\bgog\b/i,
-      /newsletter/i, /subscribe/i, /sign[\s-]?up/i, /register/i,
-      /create (an?|your) (free )?account/i, /survey/i, /promo code/i,
-      /coupon/i, /redeem/i, /steam key/i, /discord/i
-    ];
-
-    function requiresExternalAccount(game) {
-      const text = `${game.title || ''} ${game.description || ''} ${game.instructions || ''}`;
-      return EXTERNAL_ACCOUNT_PATTERNS.some(rx => rx.test(text));
+    function isBaseGame(game) {
+      const type = (game.type || '').toLowerCase().trim();
+      if (type === 'beta') return false;
+      const title = (game.title || '').toLowerCase();
+      const rejectTitleWords = ['soundtrack', 'artbook', 'season pass', 'beta access', 'playtest'];
+      for (const word of rejectTitleWords) {
+        if (title.includes(word)) return false;
+      }
+      return true;
     }
 
-    // 2. Fetch 100% OFF standalone games only
+    async function fetchWithCorsFallback(targetUrl) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+      try {
+        const directRes = await fetch(targetUrl, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (directRes.ok) {
+          const data = await directRes.json();
+          if (Array.isArray(data)) return data;
+        }
+      } catch (e) {
+        clearTimeout(timeoutId);
+      }
+
+      const proxyController = new AbortController();
+      const proxyTimeout = setTimeout(() => proxyController.abort(), 10000);
+      try {
+        const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`;
+        const proxyRes = await fetch(proxyUrl, { signal: proxyController.signal });
+        clearTimeout(proxyTimeout);
+        if (!proxyRes.ok) throw new Error(`Proxy HTTP ${proxyRes.status}`);
+        const wrapper = await proxyRes.json();
+        const parsed = JSON.parse(wrapper.contents);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (proxyErr) {
+        clearTimeout(proxyTimeout);
+        throw proxyErr;
+      }
+    }
+
     async function fetchFreeGames(isManual = false) {
       const refreshIcon = document.getElementById('refreshIcon');
       if (refreshIcon && isManual) refreshIcon.classList.add('fa-spin');
 
       try {
-        const timestamp = Date.now();
-        // Use type=game to automatically filter out standard in-game loot & packs
-        const [steamRes, epicRes] = await Promise.allSettled([
-          fetch(`https://www.gamerpower.com/api/giveaways?platform=steam&type=game&t=${timestamp}`),
-          fetch(`https://www.gamerpower.com/api/giveaways?platform=epic-games-store&type=game&t=${timestamp}`)
+        const [steamResult, epicResult] = await Promise.allSettled([
+          fetchWithCorsFallback('https://www.gamerpower.com/api/giveaways?platform=steam'),
+          fetchWithCorsFallback('https://www.gamerpower.com/api/giveaways?platform=epic-games-store')
         ]);
 
-        let steamData = [];
-        let epicData = [];
-
-        if (steamRes.status === 'fulfilled' && steamRes.value.ok) {
-          const json = await steamRes.value.json();
-          if (Array.isArray(json)) steamData = json;
+        if (steamResult.status === 'rejected' && epicResult.status === 'rejected') {
+          throw new Error(steamResult.reason?.message || 'Network or API blocked');
         }
 
-        if (epicRes.status === 'fulfilled' && epicRes.value.ok) {
-          const json = await epicRes.value.json();
-          if (Array.isArray(json)) epicData = json;
-        }
+        const steamData = steamResult.status === 'fulfilled' ? steamResult.value : [];
+        const epicData = epicResult.status === 'fulfilled' ? epicResult.value : [];
 
-        // Deduplicate and strictly include only full standalone games on Steam & Epic
         const combined = [...steamData, ...epicData];
         const uniqueMap = new Map();
         combined.forEach(game => {
-          if (isSteamOrEpic(game.platforms) && isBaseGame(game) && !requiresExternalAccount(game)) {
+          if (isSteamOrEpic(game.platforms) && isBaseGame(game) && isDirectStorefront(game)) {
             uniqueMap.set(game.id, game);
           }
         });
 
         steamAndEpicGames = Array.from(uniqueMap.values());
 
-        renderGames();
+        if (currentMode === 'free') renderFreeGames();
         syncGameIdsWithCache(steamAndEpicGames);
       } catch (err) {
         console.warn("API request failed:", err);
-        if (isManual) {
+        if (currentMode === 'free') {
+          document.getElementById('gameCount').textContent = 'Connection error';
           document.getElementById('gamesList').innerHTML = `
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center">
               <i class="fa-solid fa-circle-exclamation text-amber-400 text-3xl mb-3"></i>
               <h3 class="text-sm font-semibold text-white mb-1">Feed Unavailable</h3>
-              <p class="text-xs text-slate-400 mb-4">Could not retrieve live giveaways right now.</p>
-              <button onclick="fetchFreeGames(true)" class="px-4 py-2 bg-indigo-600 text-xs text-white rounded-lg font-semibold">Try Again</button>
+              <p class="text-xs text-slate-400 mb-4">Could not reach GamerPower (${err.message || 'Network timeout'}).</p>
+              <button onclick="fetchFreeGames(true)" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-xs text-white rounded-lg font-semibold transition">Try Again</button>
             </div>
           `;
         }
@@ -252,7 +432,6 @@
 
     function calculateCountdown(targetTimestamp) {
       const diff = targetTimestamp - Date.now();
-
       if (diff <= 0) return { text: 'Ending soon', isUrgent: true };
 
       const totalSec = Math.floor(diff / 1000);
@@ -265,22 +444,15 @@
       const isUrgent = diff < 24 * 60 * 60 * 1000;
 
       if (days > 0) {
-        return {
-          text: `${days}d ${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`,
-          isUrgent
-        };
+        return { text: `${days}d ${pad(hours)}h ${pad(minutes)}m`, isUrgent };
       }
-
-      return {
-        text: `${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`,
-        isUrgent: true
-      };
+      return { text: `${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`, isUrgent: true };
     }
 
     async function shareGame(title, platform, url) {
       const shareData = {
-        title: `Free Game: ${title}`,
-        text: `Grab "${title}" for FREE on ${platform}!`,
+        title: `${title}`,
+        text: `Check out "${title}" on ${platform}!`,
         url: url
       };
 
@@ -293,7 +465,7 @@
       } else {
         try {
           await navigator.clipboard.writeText(url);
-          showToast('Game link copied to clipboard!');
+          showToast('Link copied to clipboard!');
         } catch (err) {
           showToast('Could not copy link.');
         }
@@ -313,8 +485,7 @@
       }, 2500);
     }
 
-    // 3. Render Game Cards
-    function renderGames() {
+    function renderFreeGames() {
       const container = document.getElementById('gamesList');
       
       const filtered = steamAndEpicGames.filter(game => {
@@ -407,17 +578,7 @@
 
           const res = calculateCountdown(targetTimestamp);
           const textSpan = badge.querySelector('.timer-display');
-          const icon = badge.querySelector('i');
-
           if (textSpan) textSpan.textContent = res.text;
-
-          if (res.isUrgent) {
-            badge.className = "timer-badge flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm bg-amber-950/50 border-amber-500/50 text-amber-300";
-            if (icon) icon.className = "fa-solid fa-stopwatch text-xs text-amber-400 animate-pulse";
-          } else {
-            badge.className = "timer-badge flex items-center gap-1.5 px-2.5 py-1 rounded-lg border shadow-sm bg-cyan-950/40 border-cyan-500/30 text-cyan-300";
-            if (icon) icon.className = "fa-solid fa-stopwatch text-xs text-cyan-400";
-          }
         });
       }, 1000);
     }
@@ -428,7 +589,12 @@
         btn.className = 'filter-tab flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition';
       });
       document.getElementById(`tab-${platform}`).className = 'filter-tab flex-1 py-2 rounded-lg bg-indigo-600 text-white font-semibold transition';
-      renderGames();
+
+      if (currentMode === 'free') {
+        renderFreeGames();
+      } else {
+        renderActiveSales();
+      }
     }
 
     async function toggleAlerts() {
@@ -441,6 +607,7 @@
         const perm = await Notification.requestPermission();
         if (perm === "granted") {
           localStorage.setItem('app_alerts_enabled', 'true');
+          await syncAlertsPrefWithCache(true);
           updateNotificationBtn();
           registerPeriodicSync();
           sendLocalNotification("Alerts Enabled!", "You will be alerted when new Steam & Epic games drop.");
@@ -453,12 +620,23 @@
       const currentlyEnabled = localStorage.getItem('app_alerts_enabled') !== 'false';
       const newState = !currentlyEnabled;
       localStorage.setItem('app_alerts_enabled', newState ? 'true' : 'false');
+      await syncAlertsPrefWithCache(newState);
       
       updateNotificationBtn();
 
       if (newState) {
         registerPeriodicSync();
         sendLocalNotification("Alerts Resumed", "Background periodic checks are active.");
+      }
+    }
+
+    async function syncAlertsPrefWithCache(enabled) {
+      if (!('caches' in window)) return;
+      try {
+        const cache = await caches.open('game-tracker-data');
+        await cache.put('/alerts-enabled.json', new Response(JSON.stringify(enabled)));
+      } catch (e) {
+        console.warn('Alert pref cache sync error:', e);
       }
     }
 
@@ -504,45 +682,13 @@
       }
     }
 
-    async function triggerTestNotification() {
-      if (!("Notification" in window)) {
-        alert("Notifications are not supported on this browser.");
-        return;
-      }
-
-      let perm = Notification.permission;
-      if (perm !== "granted") {
-        perm = await Notification.requestPermission();
-      }
-
-      if (perm !== "granted") {
-        alert("Please enable notification permissions in your browser settings.");
-        updateNotificationBtn();
-        return;
-      }
-
-      if (localStorage.getItem('app_alerts_enabled') === 'false') {
-        const turnOn = confirm("Alerts are turned OFF. Turn them ON to test?");
-        if (turnOn) {
-          localStorage.setItem('app_alerts_enabled', 'true');
-          updateNotificationBtn();
-        } else {
-          return;
-        }
-      }
-
-      alert("Triggering test in 3 seconds! Minimize your browser or lock your screen now.");
-      setTimeout(() => {
-        sendLocalNotification(
-          "🎮 Free Game Alert (Test)",
-          "This is a test notification, if you see this means it works, yeah science!"
-        );
-      }, 3000);
-    }
-
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
-        fetchFreeGames();
+        if (currentMode === 'free') {
+          fetchFreeGames();
+        } else {
+          fetchActiveSales();
+        }
       }
     });
 
